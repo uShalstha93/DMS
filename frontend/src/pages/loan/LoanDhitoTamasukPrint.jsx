@@ -52,11 +52,15 @@ export default function LoanDhitoTamasukPrint() {
     );
   }
 
+  const landDhitos = dhitos.filter((d) => (d.DhitoType || '').trim().includes('जग्गा'));
+  const storedLandItems = Array.isArray(t.DhitoItems)
+    ? t.DhitoItems.filter((d) => !d.DhitoType || d.DhitoType.trim().includes('जग्गा'))
+    : [];
   const displayDhitos =
-    Array.isArray(t.DhitoItems) && t.DhitoItems.length > 0
-      ? t.DhitoItems
-      : dhitos.length > 0
-        ? dhitos
+    storedLandItems.length > 0
+      ? storedLandItems
+      : landDhitos.length > 0
+        ? landDhitos
         : [
           {
             DhitoPerson: t.DhitoPerson,

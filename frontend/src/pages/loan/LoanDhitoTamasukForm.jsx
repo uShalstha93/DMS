@@ -147,11 +147,15 @@ export default function LoanDhitoTamasukForm() {
           const res = await loanDhitoTamasukApi.get(id);
           const r = res.dhitoTamasuk || {};
 
+          const landDhitos = (res.dhitos || []).filter((d) =>
+            (d.DhitoType || '').trim().includes('जग्गा')
+          );
+
           let dhitoItems = [];
-          if (Array.isArray(r.DhitoItems)) {
-            dhitoItems = r.DhitoItems;
-          } else if (res.dhitos && res.dhitos.length > 0) {
-            dhitoItems = res.dhitos;
+          if (Array.isArray(r.DhitoItems) && r.DhitoItems.length > 0) {
+            dhitoItems = r.DhitoItems.filter((d) => !d.DhitoType || d.DhitoType.trim().includes('जग्गा'));
+          } else if (landDhitos.length > 0) {
+            dhitoItems = landDhitos;
           }
 
           setInitialData({
@@ -223,7 +227,7 @@ export default function LoanDhitoTamasukForm() {
 
           setMemberDetail(res.member || null);
           setLoanDetail(res.loan || null);
-          setAvailableDhitos(res.dhitos || []);
+          setAvailableDhitos(landDhitos);
           setAvailableSakshis(res.sakshis || []);
           setEnterprise(res.enterprise || null);
           setStaffs(res.staffs || []);
@@ -378,7 +382,9 @@ export default function LoanDhitoTamasukForm() {
       const m = ctx.member || {};
       const l = ctx.loan || {};
       const ent = ctx.enterprise || {};
-      const dhitos = ctx.dhitos || [];
+      const dhitos = (ctx.dhitos || []).filter((d) =>
+        (d.DhitoType || '').trim().includes('जग्गा')
+      );
       const sakshis = ctx.sakshis || [];
 
       setMemberDetail(m);
@@ -453,9 +459,17 @@ export default function LoanDhitoTamasukForm() {
             DhitoKittaNo: d.DhitoKittaNo || '',
             DhitoArea: d.DhitoArea || '',
             Remarks: d.Remarks || '',
+            DhitoType: d.DhitoType || 'जग्गा',
           }))
         );
       } else {
+        setFieldValue('DhitoPerson', '');
+        setFieldValue('DhitoDistrict', '');
+        setFieldValue('DhitoVDCMUN', '');
+        setFieldValue('DhitoWardNo', '');
+        setFieldValue('DhitoKittaNo', '');
+        setFieldValue('DhitoArea', '');
+        setFieldValue('DhitoRemarks', '');
         setFieldValue('DhitoItems', []);
       }
 

@@ -58,8 +58,9 @@ async function getLoanDhitoTamasukData(id) {
   const [loanRows] = await pool.query('SELECT * FROM loandetail WHERE LoanNo = ?', [dhitoTamasuk.LoanNo]);
   const loan = loanRows[0] || {};
 
-  // Dhito / Sakshi records from database tables
-  const [dhitoRows] = await pool.query('SELECT * FROM dhitojamanidetail WHERE LoanNo = ?', [dhitoTamasuk.LoanNo]);
+  // Dhito / Sakshi records from database tables (filter land-only dhito: जग्गा)
+  const [rawDhitoRows] = await pool.query('SELECT * FROM dhitojamanidetail WHERE LoanNo = ?', [dhitoTamasuk.LoanNo]);
+  const dhitoRows = rawDhitoRows.filter((d) => (d.DhitoType || '').trim().includes('जग्गा'));
   const [sakshiRows] = await pool.query('SELECT * FROM sakshidetail WHERE LoanNo = ?', [dhitoTamasuk.LoanNo]);
 
   // Enterprise details
@@ -228,8 +229,9 @@ router.get('/context/:memberNo/:loanNo', requirePermission('loandhitotamasuk.cre
   const [loanRows] = await pool.query('SELECT * FROM loandetail WHERE LoanNo = ?', [loanNo]);
   const loan = loanRows[0] || null;
 
-  // Existing dhitos and sakshis
-  const [dhitoRows] = await pool.query('SELECT * FROM dhitojamanidetail WHERE LoanNo = ?', [loanNo]);
+  // Existing dhitos and sakshis (filter land-only dhito: जग्गा)
+  const [rawDhitoRows] = await pool.query('SELECT * FROM dhitojamanidetail WHERE LoanNo = ?', [loanNo]);
+  const dhitoRows = rawDhitoRows.filter((d) => (d.DhitoType || '').trim().includes('जग्गा'));
   const [sakshiRows] = await pool.query('SELECT * FROM sakshidetail WHERE LoanNo = ?', [loanNo]);
 
   // Enterprise details
