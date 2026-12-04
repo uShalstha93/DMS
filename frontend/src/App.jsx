@@ -66,6 +66,10 @@ import LoanNaapiSakhaList from './pages/loan/LoanNaapiSakhaList';
 import LoanNaapiSakhaForm from './pages/loan/LoanNaapiSakhaForm';
 import ViewLoanNaapiSakha from './pages/loan/ViewLoanNaapiSakha';
 import LoanNaapiSakhaPrint from './pages/loan/LoanNaapiSakhaPrint';
+import LoanAnalysis5cList from './pages/loan/LoanAnalysis5cList';
+import LoanAnalysis5cForm from './pages/loan/LoanAnalysis5cForm';
+import ViewLoanAnalysis5c from './pages/loan/ViewLoanAnalysis5c';
+import LoanAnalysis5cPrint from './pages/loan/LoanAnalysis5cPrint';
 
 function RequireAuth({ children }) {
   const token = useSelector((s) => s.auth.token);
@@ -92,7 +96,7 @@ export default function App() {
         <Route path="documents/:id/edit" element={<Guard perm="document.create"><DocumentForm /></Guard>} />
         <Route path="documents/:id/print" element={<Guard perm="document.print"><DocumentPrint /></Guard>} />
 
-        <Route path="approvals" element={<Guard perm={['document.approve', 'membership.approve', 'loan.approve', 'loanrequest.approve', 'loanapplication.approve', 'loanrule.approve', 'loanpratigya.approve', 'loanmanjurinaama.approve', 'loanpariwarikswikriti.approve', 'loanbektigatjamani.approve', 'loandhitotamasuk.approve', 'loanpurpose.approve', 'loanmalpot.approve', 'loannaapi.approve']}><Approvals /></Guard>} />
+        <Route path="approvals" element={<Guard perm={['document.approve', 'membership.approve', 'loan.approve', 'loanrequest.approve', 'loanapplication.approve', 'loanrule.approve', 'loanpratigya.approve', 'loanmanjurinaama.approve', 'loanpariwarikswikriti.approve', 'loanbektigatjamani.approve', 'loandhitotamasuk.approve', 'loanpurpose.approve', 'loanmalpot.approve', 'loannaapi.approve', 'loananalysis5c.approve']}><Approvals /></Guard>} />
 
         <Route path="chat" element={<Guard perm="chat.use"><Chat /></Guard>} />
 
@@ -185,7 +189,13 @@ export default function App() {
         <Route path="loan/naapi-saakha/:id/edit" element={<Guard perm="loannaapi.edit"><LoanNaapiSakhaForm /></Guard>} />
         <Route path="loan/naapi-saakha/:id/print" element={<Guard perm="loannaapi.view"><LoanNaapiSakhaPrint /></Guard>} />
         <Route path="loan/naapi-saakha/print/:id" element={<Guard perm="loannaapi.view"><LoanNaapiSakhaPrint /></Guard>} />
-        <Route path="loan/analysis5c" element={<ComingSoon title="5C Analysis" description="Details of sanctioned loans." />} />
+        <Route path="loan/analysis5c" element={<Guard perm="loananalysis5c.view"><LoanAnalysis5cList /></Guard>} />
+        <Route path="loan/analysis5c/new" element={<Guard perm="loananalysis5c.create"><LoanAnalysis5cForm /></Guard>} />
+        <Route path="loan/analysis5c/edit/:id" element={<Guard perm="loananalysis5c.edit"><LoanAnalysis5cForm /></Guard>} />
+        <Route path="loan/analysis5c/:id" element={<Guard perm="loananalysis5c.view"><ViewLoanAnalysis5c /></Guard>} />
+        <Route path="loan/analysis5c/:id/edit" element={<Guard perm="loananalysis5c.edit"><LoanAnalysis5cForm /></Guard>} />
+        <Route path="loan/analysis5c/:id/print" element={<Guard perm="loananalysis5c.view"><LoanAnalysis5cPrint /></Guard>} />
+        <Route path="loan/analysis5c/print/:id" element={<Guard perm="loananalysis5c.view"><LoanAnalysis5cPrint /></Guard>} />
         <Route path="loan/mortgage-deed" element={<ComingSoon title="Loan Mortgage Deed" description="Details of sanctioned loans." />} />
 
         <Route path="location" element={<Guard perm="membership.view"><Locations /></Guard>} />

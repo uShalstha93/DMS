@@ -18,6 +18,7 @@ import { loanDhitoTamasukApi } from '../api/loanDhitoTamasuk';
 import { loanPurposeApi } from '../api/loanPurpose';
 import { loanMalpotApi } from '../api/loanMalpot';
 import { loanNaapiSakhaApi } from '../api/loanNaapiSakha';
+import { loanAnalysis5cApi } from '../api/loanAnalysis5c';
 import { selectCan } from '../store/authSlice';
 import { date } from '../utils/format';
 import { formatNepaliCurrency } from '../utils/NepaliConverter';
@@ -39,6 +40,7 @@ function PendingLoans() {
   const canApprovePurpose = useSelector(selectCan('loanpurpose.approve'));
   const canApproveMalpot = useSelector(selectCan('loanmalpot.approve'));
   const canApproveNaapi = useSelector(selectCan('loannaapi.approve'));
+  const canApproveAnalysis5c = useSelector(selectCan('loananalysis5c.approve'));
 
   const [subTab, setSubTab] = useState('all');
   const [loans, setLoans] = useState([]);
@@ -53,6 +55,7 @@ function PendingLoans() {
   const [purposes, setPurposes] = useState([]);
   const [malpots, setMalpots] = useState([]);
   const [naapis, setNaapis] = useState([]);
+  const [analyses5c, setAnalyses5c] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -71,8 +74,9 @@ function PendingLoans() {
       loanPurposeApi.list({ status: 'PENDING' }),
       loanMalpotApi.list({ status: 'PENDING' }),
       loanNaapiSakhaApi.list({ status: 'PENDING' }),
+      loanAnalysis5cApi.list({ status: 'PENDING' }),
     ])
-      .then(([lRes, rRes, aRes, ruleRes, pratigyaRes, manjuriRes, pariwarikRes, jamaniRes, dhitoRes, purposeRes, malpotRes, naapiRes]) => {
+      .then(([lRes, rRes, aRes, ruleRes, pratigyaRes, manjuriRes, pariwarikRes, jamaniRes, dhitoRes, purposeRes, malpotRes, naapiRes, analysis5cRes]) => {
         if (lRes.status === 'fulfilled') setLoans(lRes.value || []);
         if (rRes.status === 'fulfilled') setRequests(rRes.value || []);
         if (aRes.status === 'fulfilled') setApplications(aRes.value || []);
@@ -85,6 +89,7 @@ function PendingLoans() {
         if (purposeRes.status === 'fulfilled') setPurposes(purposeRes.value || []);
         if (malpotRes.status === 'fulfilled') setMalpots(malpotRes.value || []);
         if (naapiRes.status === 'fulfilled') setNaapis(naapiRes.value || []);
+        if (analysis5cRes.status === 'fulfilled') setAnalyses5c(analysis5cRes.value || []);
         setError('');
       })
       .catch((e) => setError(errorMessage(e, 'ऋण सम्बन्धी विवरण लोड गर्न सकिएन')))
@@ -96,7 +101,7 @@ function PendingLoans() {
   const head = 'px-4 py-3 font-medium';
 
   const filterTabs = [
-    { key: 'all', label: 'सबै (All)', count: loans.length + requests.length + applications.length + rules.length + pratigyas.length + manjurinaamas.length + pariwarikSwikritis.length + bektigatJamanis.length + dhitoTamasuks.length + purposes.length + malpots.length + naapis.length },
+    { key: 'all', label: 'सबै (All)', count: loans.length + requests.length + applications.length + rules.length + pratigyas.length + manjurinaamas.length + pariwarikSwikritis.length + bektigatJamanis.length + dhitoTamasuks.length + purposes.length + malpots.length + naapis.length + analyses5c.length },
     { key: 'detail', label: 'ऋण विवरण (Detail)', count: loans.length },
     { key: 'request', label: 'ऋण माग (Request)', count: requests.length },
     { key: 'application', label: 'कर्जा प्रस्ताव (Application)', count: applications.length },
@@ -109,6 +114,7 @@ function PendingLoans() {
     { key: 'purpose', label: 'ऋण सदुपयोग (Purpose of Loan)', count: purposes.length },
     { key: 'malpot', label: 'मालपोत निवेदन (Malpot Application)', count: malpots.length },
     { key: 'naapi', label: 'नापी शाखा (Naapi Sakha)', count: naapis.length },
+    { key: 'analysis5c', label: '५ सि विश्लेषण (5C Analysis)', count: analyses5c.length },
   ];
 
   return (
@@ -917,6 +923,60 @@ function PendingLoans() {
           )}
         </div>
       )}
+
+      {/* 5C Analysis (५ सि विश्लेषण) */}
+      {(subTab === 'all' || subTab === 'analysis5c') && canApproveAnalysis5c && (
+        <div className="panel overflow-hidden mb-6">
+          <div className="flex items-center justify-between border-b border-rule px-4 py-3 bg-slate-50/50">
+            <h3 className="text-sm font-semibold text-slate-800">५ ‘सि’ विश्लेषण प्रतिवेदन (5C Analysis)</h3>
+            <span className="text-xs text-slate-500">{analyses5c.length} waiting</span>
+          </div>
+          {analyses5c.length === 0 ? (
+            <p className="p-6 text-center text-sm text-slate-500">कुनै ५ सि विश्लेषण स्वीकृतिको लागि बाँकी छैन।</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-rule text-left text-xs uppercase tracking-wider text-slate-500">
+                    <th className={head}>सदस्य / ऋणी</th>
+                    <th className={head}>ऋण नं. / उद्देश्य</th>
+                    <th className={head}>फारम मिति</th>
+                    <th className={head}>प्राप्ताङ्क</th>
+                    {allBranches && <th className={head}>शाखा</th>}
+                    <th className={`${head} text-right`}>कार्य</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {analyses5c.map((a) => (
+                    <tr key={a.id} className="hover:bg-slate-50">
+                      <td className="px-4 py-3 font-medium text-slate-900">
+                        <div>{a.BorrowerName || a.MemberName || '—'}</div>
+                        <div className="text-xs text-slate-400">सदस्य नं: {a.MemberNo}</div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="font-medium text-slate-900">{a.LoanNo}</div>
+                        <div className="text-xs text-slate-400">{a.LoanPurpose || '—'}</div>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-600 font-mono">
+                        {a.EntryDate || '—'}
+                      </td>
+                      <td className="px-4 py-3 text-xs font-semibold text-slate-800">
+                        {a.TotalScore} / {a.FullMarks || 100} ({a.Percentage}%)
+                      </td>
+                      {allBranches && <td className="px-4 py-3 text-xs text-slate-500">{a.branch_name || a.BranchID}</td>}
+                      <td className="px-4 py-3 text-right">
+                        <Link to={`/loan/analysis5c/${a.id}`} className="inline-flex items-center gap-1.5 font-medium text-ledger hover:underline">
+                          <Eye size={15} />Review
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
     </>
   );
 }
@@ -978,6 +1038,60 @@ function PendingMembers() {
           </table>
         </div>
       )}
+
+      {/* 5C Analysis (५ सि विश्लेषण) */}
+      {(subTab === 'all' || subTab === 'analysis5c') && canApproveAnalysis5c && (
+        <div className="panel overflow-hidden mb-6">
+          <div className="flex items-center justify-between border-b border-rule px-4 py-3 bg-slate-50/50">
+            <h3 className="text-sm font-semibold text-slate-800">५ ‘सि’ विश्लेषण प्रतिवेदन (5C Analysis)</h3>
+            <span className="text-xs text-slate-500">{analyses5c.length} waiting</span>
+          </div>
+          {analyses5c.length === 0 ? (
+            <p className="p-6 text-center text-sm text-slate-500">कुनै ५ सि विश्लेषण स्वीकृतिको लागि बाँकी छैन।</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-rule text-left text-xs uppercase tracking-wider text-slate-500">
+                    <th className={head}>सदस्य / ऋणी</th>
+                    <th className={head}>ऋण नं. / उद्देश्य</th>
+                    <th className={head}>फारम मिति</th>
+                    <th className={head}>प्राप्ताङ्क</th>
+                    {allBranches && <th className={head}>शाखा</th>}
+                    <th className={`${head} text-right`}>कार्य</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {analyses5c.map((a) => (
+                    <tr key={a.id} className="hover:bg-slate-50">
+                      <td className="px-4 py-3 font-medium text-slate-900">
+                        <div>{a.BorrowerName || a.MemberName || '—'}</div>
+                        <div className="text-xs text-slate-400">सदस्य नं: {a.MemberNo}</div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="font-medium text-slate-900">{a.LoanNo}</div>
+                        <div className="text-xs text-slate-400">{a.LoanPurpose || '—'}</div>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-600 font-mono">
+                        {a.EntryDate || '—'}
+                      </td>
+                      <td className="px-4 py-3 text-xs font-semibold text-slate-800">
+                        {a.TotalScore} / {a.FullMarks || 100} ({a.Percentage}%)
+                      </td>
+                      {allBranches && <td className="px-4 py-3 text-xs text-slate-500">{a.branch_name || a.BranchID}</td>}
+                      <td className="px-4 py-3 text-right">
+                        <Link to={`/loan/analysis5c/${a.id}`} className="inline-flex items-center gap-1.5 font-medium text-ledger hover:underline">
+                          <Eye size={15} />Review
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
     </>
   );
 }
@@ -999,7 +1113,8 @@ export default function Approvals() {
       p.includes('loandhitotamasuk.approve') ||
       p.includes('loanpurpose.approve') ||
       p.includes('loanmalpot.approve') ||
-      p.includes('loannaapi.approve')
+      p.includes('loannaapi.approve') ||
+      p.includes('loananalysis5c.approve')
     );
   });
 

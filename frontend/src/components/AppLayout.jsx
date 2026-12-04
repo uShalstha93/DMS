@@ -30,7 +30,8 @@ export default function AppLayout() {
       p.includes('loandhitotamasuk.approve') ||
       p.includes('loanpurpose.approve') ||
       p.includes('loanmalpot.approve') ||
-      p.includes('loannaapi.approve')
+      p.includes('loannaapi.approve') ||
+      p.includes('loananalysis5c.approve')
     );
   });
   const [menuOpen, setMenuOpen] = useState(false);

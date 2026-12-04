@@ -21,6 +21,7 @@ import loanDhitoTamasukRoutes from './routes/loanDhitoTamasuk.js';
 import loanPurposeRoutes from './routes/loanPurpose.js';
 import loanMalpotRoutes from './routes/loanMalpot.js';
 import loanNaapiSakhaRoutes from './routes/loanNaapiSakha.js';
+import loanAnalysis5cRoutes from './routes/loanAnalysis5c.js';
 import organizationRoutes from './routes/organization.js';
 import { UPLOAD_ROOT } from './utils/uploads.js';
 
@@ -51,6 +52,7 @@ app.use('/api/loan-dhito-tamasuk', loanDhitoTamasukRoutes);
 app.use('/api/loan-purposes', loanPurposeRoutes);
 app.use('/api/loan-malpot', loanMalpotRoutes);
 app.use('/api/loan-naapi-sakha', loanNaapiSakhaRoutes);
+app.use('/api/loan-analysis-5c', loanAnalysis5cRoutes);
 app.use('/api/organization', organizationRoutes);
 
 app.use((_req, res) => res.status(404).json({ message: 'Not found' }));
