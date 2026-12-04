@@ -21,6 +21,23 @@ import { NepaliInput } from '@itzsa/nepali-input';
 import { loanMalpotApi } from '../../api/loanMalpot';
 import { errorMessage } from '../../api/axios';
 
+const EMPTY_LAND_FIELDS = {
+  LandHolderPersonNameAndAddress1: '',
+  LandHolderFatherName1: '',
+  LandHolderGrandfatherName1: '',
+  LandAddress1: '',
+  LandWardNoBlockNo1: '',
+  LandKittaNo1: '',
+  LandArea1: '',
+  LandHolderPersonNameAndAddress2: '',
+  LandHolderFatherName2: '',
+  LandHolderGrandfatherName2: '',
+  LandAddress2: '',
+  LandWardNoBlockNo2: '',
+  LandKittaNo2: '',
+  LandArea2: '',
+};
+
 const getVal = (e) => {
   if (typeof e === 'string' || typeof e === 'number') return String(e);
   if (e?.target?.value !== undefined) return String(e.target.value);
@@ -160,6 +177,7 @@ export default function LoanMalpotForm() {
   const handleMemberChange = async (memberNo, setValues, currentValues) => {
     setValues({
       ...currentValues,
+      ...EMPTY_LAND_FIELDS,
       MemberNo: memberNo,
       LoanNo: '',
       BorrowerName: '',
@@ -180,10 +198,13 @@ export default function LoanMalpotForm() {
         setSelectedMember(res.member);
         setValues((prev) => ({
           ...prev,
+          ...EMPTY_LAND_FIELDS,
           MemberNo: memberNo,
           LoanNo: '',
           BorrowerName: res.member.FullName || '',
           SpouseName: res.member.SpouseName || '',
+          LoanAmount: '',
+          LoanAmountWords: '',
         }));
       }
     } catch (err) {
@@ -194,7 +215,10 @@ export default function LoanMalpotForm() {
   const handleLoanChange = async (loanNo, memberNo, setValues, currentValues) => {
     setValues({
       ...currentValues,
+      ...EMPTY_LAND_FIELDS,
       LoanNo: loanNo,
+      LoanAmount: '',
+      LoanAmountWords: '',
     });
     if (!loanNo || !memberNo) return;
 
@@ -214,7 +238,7 @@ export default function LoanMalpotForm() {
         (d.DhitoType || '').trim().includes('जग्गा')
       );
 
-      const landFields = {};
+      const landFields = { ...EMPTY_LAND_FIELDS };
       if (jaggaDhitos.length > 0) {
         [0, 1].forEach((idx) => {
           const d = jaggaDhitos[idx];
@@ -238,8 +262,8 @@ export default function LoanMalpotForm() {
         RegisterNo: currentValues.RegisterNo || ctx.enterprise?.RegisterNo || '',
         BorrowerName: mem.FullName || currentValues.BorrowerName,
         SpouseName: mem.SpouseName || currentValues.SpouseName,
-        LoanAmount: amt || currentValues.LoanAmount,
-        LoanAmountWords: words || currentValues.LoanAmountWords,
+        LoanAmount: amt,
+        LoanAmountWords: words,
       });
     } catch (err) {
       console.error('Failed to load loan context:', err);
@@ -568,7 +592,7 @@ export default function LoanMalpotForm() {
                       value={values.PratinidhiName}
                       onChange={(e) => setFieldValue('PratinidhiName', getVal(e))}
                       placeholder="नाम राख्नुहोस्"
-                      className="w-full rounded-md border border-slate-200 p-2 text-sm focus:border-brand-500 focus:outline-none"
+                      className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm h-9 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                     />
                   </div>
                   <div>
@@ -577,18 +601,18 @@ export default function LoanMalpotForm() {
                       value={values.PratinidhiAddress}
                       onChange={(e) => setFieldValue('PratinidhiAddress', getVal(e))}
                       placeholder="ठेगाना राख्नुहोस्"
-                      className="w-full rounded-md border border-slate-200 p-2 text-sm focus:border-brand-500 focus:outline-none"
+                      className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm h-9 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-slate-600 mb-1">ना प्र. नं.</label>
-                    <input
+                    <NepaliInput
                       type="text"
                       name="PratinidhiCitNo"
                       value={values.PratinidhiCitNo}
                       onChange={handleChange}
                       placeholder="नागरिकता नं. राख्नुहोस्"
-                      className="w-full rounded-md border border-slate-200 p-2 text-sm focus:border-brand-500 focus:outline-none"
+                      className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm h-9 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                     />
                   </div>
                   <div>
@@ -597,7 +621,7 @@ export default function LoanMalpotForm() {
                       value={values.PratinidhiCitIssuedDateAndPlace}
                       onChange={(e) => setFieldValue('PratinidhiCitIssuedDateAndPlace', getVal(e))}
                       placeholder="मिति / जिल्ला"
-                      className="w-full rounded-md border border-slate-200 p-2 text-sm focus:border-brand-500 focus:outline-none"
+                      className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm h-9 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                     />
                   </div>
                 </div>
@@ -632,7 +656,7 @@ export default function LoanMalpotForm() {
                     </span>{' '}
                     (अक्षरेपी रु. <span className="font-bold underline">{values.LoanAmountWords || '........................'}</span> मात्र) ऋण माग गर्नु भएको हुदा उक्त ऋणका लागि निजको र निजको श्रीमान/श्रीमती{' '}
                     <span className="font-bold underline">{values.SpouseName || selectedMember?.SpouseName || '................'}</span> को नाममा रहेको तपसिलको जग्गा दृष्टिबन्धक पास गरि सो को जानकारी समेत पठाइ दिनुहुन अनुरोध गर्दछौ | यस संस्थाबाट निम्न विवरण भएका प्रतिनिधि श्री{' '}
-                    <span className="font-bold underline">{values.StaffName || '................'}</span> लाई संस्थाको छाप सहित पठाइएको व्यहोरा अनुरोध छ |
+                    <span className="font-bold underline">{values.PratinidhiName || '................'}</span> लाई संस्थाको छाप सहित पठाइएको व्यहोरा अनुरोध छ |
                   </p>
                 </div>
               </div>

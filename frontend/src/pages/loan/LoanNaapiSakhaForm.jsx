@@ -18,6 +18,23 @@ import { NepaliInput } from '@itzsa/nepali-input';
 import { loanNaapiSakhaApi } from '../../api/loanNaapiSakha';
 import { errorMessage } from '../../api/axios';
 
+const EMPTY_LAND_FIELDS = {
+  LandHolderPersonName1: '',
+  LandHolderFatherName1: '',
+  LandHolderGrandfatherName1: '',
+  LandAddress1: '',
+  LandWardNoBlockNo1: '',
+  LandKittaNo1: '',
+  LandArea1: '',
+  LandHolderPersonName2: '',
+  LandHolderFatherName2: '',
+  LandHolderGrandfatherName2: '',
+  LandAddress2: '',
+  LandWardNoBlockNo2: '',
+  LandKittaNo2: '',
+  LandArea2: '',
+};
+
 const getVal = (e) => {
   if (typeof e === 'string' || typeof e === 'number') return String(e);
   if (e?.target?.value !== undefined) return String(e.target.value);
@@ -137,6 +154,7 @@ export default function LoanNaapiSakhaForm() {
   const handleMemberChange = async (memberNo, setValues, currentValues) => {
     setValues({
       ...currentValues,
+      ...EMPTY_LAND_FIELDS,
       MemberNo: memberNo,
       LoanNo: '',
     });
@@ -155,6 +173,7 @@ export default function LoanNaapiSakhaForm() {
   const handleLoanChange = async (loanNo, memberNo, setValues, currentValues) => {
     setValues({
       ...currentValues,
+      ...EMPTY_LAND_FIELDS,
       LoanNo: loanNo,
     });
     if (!loanNo || !memberNo) return;
@@ -168,7 +187,7 @@ export default function LoanNaapiSakhaForm() {
         (d.DhitoType || '').trim().includes('जग्गा')
       );
 
-      const landFields = {};
+      const landFields = { ...EMPTY_LAND_FIELDS };
       if (jaggaDhitos.length > 0) {
         [0, 1].forEach((idx) => {
           const d = jaggaDhitos[idx];

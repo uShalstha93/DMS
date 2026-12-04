@@ -174,7 +174,7 @@ export default function ViewLoanMalpot() {
               मात्र) ऋण माग गर्नु भएको हुदा उक्त ऋणका लागि निजको र निजको श्रीमान/श्रीमती{' '}
               <span className="font-bold underline">{m.SpouseName || mem?.SpouseName || '—'}</span>{' '}
               को नाममा रहेको तपसिलको जग्गा दृष्टिबन्धक पास गरि सो को जानकारी समेत पठाइ दिनुहुन अनुरोध गर्दछौ | यस संस्थाबाट निम्न विवरण भएका प्रतिनिधि श्री{' '}
-              <span className="font-bold underline">{m.StaffName || '—'}</span>{' '}
+              <span className="font-bold underline">{m.PratinidhiName || '—'}</span>{' '}
               लाई संस्थाको छाप सहित पठाइएको व्यहोरा अनुरोध छ |
             </p>
           </div>
