@@ -272,6 +272,125 @@ router.get('/stats', wrap(async (req, res) => {
   });
 }));
 
+// ── GET /dashboard-summary  –  KPI counts + recent loans & members ────────────
+router.get('/dashboard-summary', wrap(async (req, res) => {
+  const allBranches = canAccessAllBranches(req.user);
+  const branchCode = req.user.branch?.code;
+  const branchId = req.user.branch?.id;
+
+  const approvalTables = [
+    'loandetail',
+    'loanrequests',
+    'loanapplications',
+    'loanrules',
+    'loanpratigyas',
+    'loanmanjurinaamas',
+    'loanpariwarikswikritis',
+    'loanbektigatjamanis',
+    'loandhitotamasuks',
+    'loanpersonaltamasuks',
+    'loanpurposeofloans',
+    'loanmalpotapplications',
+    'loannaapisakhaapplications',
+    'loananalysis5c',
+  ];
+
+  let awaitingApproval = 0;
+  let approvedReadyToPrint = 0;
+
+  // 1. Count pending & approved across all loan tables
+  const whereBranch = allBranches ? '' : 'WHERE BranchID = ?';
+  const branchParams = allBranches ? [] : [branchCode];
+  for (const tbl of approvalTables) {
+    try {
+      const [[row]] = await pool.query(
+        `SELECT COALESCE(SUM(COALESCE(ApprovedStatus, 0) = 0), 0) AS pending,
+                COALESCE(SUM(ApprovedStatus = 1), 0) AS approved
+           FROM ${tbl} ${whereBranch}`,
+        branchParams
+      );
+      awaitingApproval += Number(row?.pending || 0);
+      approvedReadyToPrint += Number(row?.approved || 0);
+    } catch { /* ignore if optional table not migrated yet */ }
+  }
+
+  // 2. Count members (total, pending, approved)
+  const [[memberStats]] = await pool.query(
+    `SELECT COUNT(*) AS total,
+            COALESCE(SUM(COALESCE(ApprovedStatus, 0) = 0), 0) AS pending,
+            COALESCE(SUM(ApprovedStatus = 1), 0) AS approved
+       FROM memberdetail ${whereBranch}`,
+    branchParams
+  );
+  const totalMembers = Number(memberStats?.total || 0);
+  awaitingApproval += Number(memberStats?.pending || 0);
+  approvedReadyToPrint += Number(memberStats?.approved || 0);
+
+  // 3. Count documents (pending, approved, rejected)
+  const docWhere = [];
+  const docParams = [];
+  if (!allBranches) {
+    docWhere.push('d.branch_id = ?');
+    docParams.push(branchId);
+  }
+  if (!req.user.permissions.includes('document.view_all')) {
+    docWhere.push('d.created_by = ?');
+    docParams.push(req.user.id);
+  }
+  const docWhereClause = docWhere.length ? `WHERE ${docWhere.join(' AND ')}` : '';
+  const [[docStats]] = await pool.query(
+    `SELECT COALESCE(SUM(d.status = 'PENDING'), 0) AS pending,
+            COALESCE(SUM(d.status = 'APPROVED'), 0) AS approved,
+            COALESCE(SUM(d.status = 'REJECTED'), 0) AS rejected
+       FROM documents d ${docWhereClause}`,
+    docParams
+  );
+  awaitingApproval += Number(docStats?.pending || 0);
+  approvedReadyToPrint += Number(docStats?.approved || 0);
+  const rejected = Number(docStats?.rejected || 0);
+
+  // 4. Total loans + recent registered loans
+  const [[loanCountRow]] = await pool.query(
+    `SELECT COUNT(*) AS total FROM loandetail ${whereBranch}`,
+    branchParams
+  );
+  const totalLoans = Number(loanCountRow?.total || 0);
+
+  const [recentLoans] = await pool.query(
+    `SELECT l.LoanNo, l.MemberNo, l.MemberName, l.LoanType, l.LoanAmount,
+            l.EntryDate, l.ApprovedStatus, l.BranchID, b.name AS branch_name
+       FROM loandetail l
+       LEFT JOIN branches b ON b.code COLLATE utf8mb4_general_ci = l.BranchID
+      ${allBranches ? '' : 'WHERE l.BranchID = ?'}
+      ORDER BY l.EntryDate DESC, l.LoanNo DESC
+      LIMIT 8`,
+    branchParams
+  );
+
+  // 5. Recent registered members
+  const [recentMembers] = await pool.query(
+    `SELECT m.MemberNo, m.FullName, m.FullNameEng, m.MobileNo,
+            m.MUNVDC, m.District, m.EntryDate, m.ApprovedStatus,
+            m.BranchID, b.name AS branch_name
+       FROM memberdetail m
+       LEFT JOIN branches b ON b.code COLLATE utf8mb4_general_ci = m.BranchID
+      ${allBranches ? '' : 'WHERE m.BranchID = ?'}
+      ORDER BY m.EntryDate DESC, m.MemberNo DESC
+      LIMIT 8`,
+    branchParams
+  );
+
+  res.json({
+    totalMembers,
+    totalLoans,
+    awaitingApproval,
+    approvedReadyToPrint,
+    rejected,
+    recentLoans,
+    recentMembers,
+  });
+}));
+
 // ── GET /:loanNo  –  full detail ──────────────────────────────────────────────
 
 router.get('/:loanNo', requirePermission('loan.view'), wrap(async (req, res) => {

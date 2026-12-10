@@ -94,11 +94,11 @@ export default function App() {
       <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
         <Route index element={<Dashboard />} />
 
-        <Route path="documents" element={<DocumentList />} />
+        {/* <Route path="documents" element={<DocumentList />} />
         <Route path="documents/new" element={<Guard perm="document.create"><DocumentForm /></Guard>} />
         <Route path="documents/:id" element={<DocumentDetail />} />
         <Route path="documents/:id/edit" element={<Guard perm="document.create"><DocumentForm /></Guard>} />
-        <Route path="documents/:id/print" element={<Guard perm="document.print"><DocumentPrint /></Guard>} />
+        <Route path="documents/:id/print" element={<Guard perm="document.print"><DocumentPrint /></Guard>} /> */}
 
         <Route path="approvals" element={<Guard perm={['document.approve', 'membership.approve', 'loan.approve', 'loanrequest.approve', 'loanapplication.approve', 'loanrule.approve', 'loanpratigya.approve', 'loanmanjurinaama.approve', 'loanpariwarikswikriti.approve', 'loanbektigatjamani.approve', 'loandhitotamasuk.approve', 'loanpersonaltamasuk.approve', 'loanpurpose.approve', 'loanmalpot.approve', 'loannaapi.approve', 'loananalysis5c.approve']}><Approvals /></Guard>} />
 
@@ -146,7 +146,7 @@ export default function App() {
         <Route path="loan/manjurinaama/:id/edit" element={<Guard perm="loanmanjurinaama.edit"><LoanManjurinaamaForm /></Guard>} />
         <Route path="loan/manjurinaama/:id/print" element={<Guard perm="loanmanjurinaama.view"><LoanManjurinaamaPrint /></Guard>} />
         <Route path="loan/manjurinaama/print/:id" element={<Guard perm="loanmanjurinaama.view"><LoanManjurinaamaPrint /></Guard>} />
-        
+
         <Route path="loan/pariwarik-swikriti" element={<Guard perm="loanpariwarikswikriti.view"><LoanPariwarikSwikritiList /></Guard>} />
         <Route path="loan/pariwarik-swikriti/new" element={<Guard perm="loanpariwarikswikriti.create"><LoanPariwarikSwikritiForm /></Guard>} />
         <Route path="loan/pariwarik-swikriti/edit/:id" element={<Guard perm="loanpariwarikswikriti.edit"><LoanPariwarikSwikritiForm /></Guard>} />
@@ -170,7 +170,7 @@ export default function App() {
         <Route path="loan/dhito-tamasuk/:id/edit" element={<Guard perm="loandhitotamasuk.edit"><LoanDhitoTamasukForm /></Guard>} />
         <Route path="loan/dhito-tamasuk/:id/print" element={<Guard perm="loandhitotamasuk.view"><LoanDhitoTamasukPrint /></Guard>} />
         <Route path="loan/dhito-tamasuk/print/:id" element={<Guard perm="loandhitotamasuk.view"><LoanDhitoTamasukPrint /></Guard>} />
-        
+
         <Route path="loan/personal-tamasuk" element={<Guard perm="loanpersonaltamasuk.view"><LoanPersonalTamasukList /></Guard>} />
         <Route path="loan/personal-tamasuk/new" element={<Guard perm="loanpersonaltamasuk.create"><LoanPersonalTamasukForm /></Guard>} />
         <Route path="loan/personal-tamasuk/edit/:id" element={<Guard perm="loanpersonaltamasuk.edit"><LoanPersonalTamasukForm /></Guard>} />
@@ -178,6 +178,7 @@ export default function App() {
         <Route path="loan/personal-tamasuk/:id/edit" element={<Guard perm="loanpersonaltamasuk.edit"><LoanPersonalTamasukForm /></Guard>} />
         <Route path="loan/personal-tamasuk/:id/print" element={<Guard perm="loanpersonaltamasuk.view"><LoanPersonalTamasukPrint /></Guard>} />
         <Route path="loan/personal-tamasuk/print/:id" element={<Guard perm="loanpersonaltamasuk.view"><LoanPersonalTamasukPrint /></Guard>} />
+
         <Route path="loan/purpose" element={<Guard perm="loanpurpose.view"><LoanPurposeList /></Guard>} />
         <Route path="loan/purpose/new" element={<Guard perm="loanpurpose.create"><LoanPurposeForm /></Guard>} />
         <Route path="loan/purpose/edit/:id" element={<Guard perm="loanpurpose.edit"><LoanPurposeForm /></Guard>} />
@@ -185,6 +186,7 @@ export default function App() {
         <Route path="loan/purpose/:id/edit" element={<Guard perm="loanpurpose.edit"><LoanPurposeForm /></Guard>} />
         <Route path="loan/purpose/:id/print" element={<Guard perm="loanpurpose.view"><LoanPurposePrint /></Guard>} />
         <Route path="loan/purpose/print/:id" element={<Guard perm="loanpurpose.view"><LoanPurposePrint /></Guard>} />
+
         <Route path="loan/malpot-application" element={<Guard perm="loanmalpot.view"><LoanMalpotList /></Guard>} />
         <Route path="loan/malpot-application/new" element={<Guard perm="loanmalpot.create"><LoanMalpotForm /></Guard>} />
         <Route path="loan/malpot-application/edit/:id" element={<Guard perm="loanmalpot.edit"><LoanMalpotForm /></Guard>} />
@@ -192,6 +194,7 @@ export default function App() {
         <Route path="loan/malpot-application/:id/edit" element={<Guard perm="loanmalpot.edit"><LoanMalpotForm /></Guard>} />
         <Route path="loan/malpot-application/:id/print" element={<Guard perm="loanmalpot.view"><LoanMalpotPrint /></Guard>} />
         <Route path="loan/malpot-application/print/:id" element={<Guard perm="loanmalpot.view"><LoanMalpotPrint /></Guard>} />
+
         <Route path="loan/naapi-saakha" element={<Guard perm="loannaapi.view"><LoanNaapiSakhaList /></Guard>} />
         <Route path="loan/naapi-saakha/new" element={<Guard perm="loannaapi.create"><LoanNaapiSakhaForm /></Guard>} />
         <Route path="loan/naapi-saakha/edit/:id" element={<Guard perm="loannaapi.edit"><LoanNaapiSakhaForm /></Guard>} />
@@ -199,6 +202,7 @@ export default function App() {
         <Route path="loan/naapi-saakha/:id/edit" element={<Guard perm="loannaapi.edit"><LoanNaapiSakhaForm /></Guard>} />
         <Route path="loan/naapi-saakha/:id/print" element={<Guard perm="loannaapi.view"><LoanNaapiSakhaPrint /></Guard>} />
         <Route path="loan/naapi-saakha/print/:id" element={<Guard perm="loannaapi.view"><LoanNaapiSakhaPrint /></Guard>} />
+
         <Route path="loan/analysis5c" element={<Guard perm="loananalysis5c.view"><LoanAnalysis5cList /></Guard>} />
         <Route path="loan/analysis5c/new" element={<Guard perm="loananalysis5c.create"><LoanAnalysis5cForm /></Guard>} />
         <Route path="loan/analysis5c/edit/:id" element={<Guard perm="loananalysis5c.edit"><LoanAnalysis5cForm /></Guard>} />
@@ -206,6 +210,7 @@ export default function App() {
         <Route path="loan/analysis5c/:id/edit" element={<Guard perm="loananalysis5c.edit"><LoanAnalysis5cForm /></Guard>} />
         <Route path="loan/analysis5c/:id/print" element={<Guard perm="loananalysis5c.view"><LoanAnalysis5cPrint /></Guard>} />
         <Route path="loan/analysis5c/print/:id" element={<Guard perm="loananalysis5c.view"><LoanAnalysis5cPrint /></Guard>} />
+
         <Route path="loan/mortgage-deed" element={<ComingSoon title="Loan Mortgage Deed" description="Details of sanctioned loans." />} />
 
         <Route path="location" element={<Guard perm="membership.view"><Locations /></Guard>} />

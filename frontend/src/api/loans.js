@@ -3,6 +3,7 @@ import api from './axios';
 export const loansApi = {
   list: (params) => api.get('/loans', { params }).then((r) => r.data.loans),
   stats: () => api.get('/loans/stats').then((r) => r.data),
+  dashboardSummary: () => api.get('/loans/dashboard-summary').then((r) => r.data),
   get: (loanNo) => api.get(`/loans/${loanNo}`).then((r) => r.data.loan),
   save: (values, loanNo) =>
     (loanNo
