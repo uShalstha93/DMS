@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { pool } from '../db.js';
 import { authenticate, canAccessAllBranches, requirePermission } from '../middleware/auth.js';
 import { wrap } from '../utils/asyncHandler.js';
+import { notify, usersWithPermission } from '../utils/notify.js';
 
 const router = Router();
 router.use(authenticate);
@@ -284,8 +285,25 @@ router.post('/', requirePermission('loanapplication.create'), wrap(async (req, r
     ]
   );
 
+  const newId = result.insertId;
+
+  // Notify approvers
+  try {
+    const approverIds = await usersWithPermission('loanapplication.approve', req.user.id, branchId);
+    if (approverIds.length > 0) {
+      await notify(approverIds, {
+        type: 'loanapplication.submitted',
+        title: 'नयाँ कर्जा प्रस्ताव प्रमाणीकरणका लागि पेश भयो',
+        body: `सदस्य नं. ${MemberNo} (ऋण नं. ${LoanNo}) को कर्जा प्रस्ताव पेश गरिएको छ।`,
+        link: `/loan/application/${newId}`,
+      });
+    }
+  } catch (notifyErr) {
+    console.error('Failed to notify loan application approvers:', notifyErr);
+  }
+
   res.status(201).json({
-    id: result.insertId,
+    id: newId,
     message: 'कर्जा प्रस्ताव सफलतापूर्वक दर्ता भयो।',
   });
 }));
@@ -357,14 +375,29 @@ router.post('/:id/approve', requirePermission('loanapplication.approve'), wrap(a
     return res.status(403).json({ message: 'तपाईंलाई यो शाखाको कर्जा प्रस्ताव प्रमाणित गर्ने अधिकार छैन।' });
   }
 
+  const approverName = req.user.nepaliName || req.user.name || req.user.email;
   await pool.query(
     `UPDATE loanapplications SET
        ApprovedStatus = 1,
        ApprovedBy = ?,
        ApprovedAt = NOW()
      WHERE id = ?`,
-    [req.user.name || req.user.email, id]
+    [approverName, id]
   );
+
+  // Notify creator
+  if (existing.CreatedBy) {
+    try {
+      await notify([existing.CreatedBy], {
+        type: 'loanapplication.approved',
+        title: 'कर्जा प्रस्ताव प्रमाणित भयो',
+        body: `सदस्य नं. ${existing.MemberNo} (ऋण नं. ${existing.LoanNo}) को कर्जा प्रस्ताव ${approverName} द्वारा प्रमाणित गरिएको छ।`,
+        link: `/loan/application/${id}`,
+      });
+    } catch (notifyErr) {
+      console.error('Failed to notify loan application creator:', notifyErr);
+    }
+  }
 
   res.json({ message: 'कर्जा प्रस्ताव सफलतापूर्वक स्वीकृत/प्रमाणित गरियो।' });
 }));

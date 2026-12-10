@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { pool } from '../db.js';
 import { authenticate, canAccessAllBranches, requirePermission } from '../middleware/auth.js';
 import { wrap } from '../utils/asyncHandler.js';
+import { notify, usersWithPermission } from '../utils/notify.js';
 
 const router = Router();
 router.use(authenticate);
@@ -289,10 +290,27 @@ router.post('/', requirePermission('loanrequest.create'), wrap(async (req, res) 
     ]
   );
 
-  const fullData = await getLoanRequestData(result.insertId);
+  const newId = result.insertId;
+
+  // Notify approvers
+  try {
+    const approverIds = await usersWithPermission('loanrequest.approve', req.user.id, branchCode);
+    if (approverIds.length > 0) {
+      await notify(approverIds, {
+        type: 'loanrequest.submitted',
+        title: 'नयाँ ऋण माग फारम प्रमाणीकरणका लागि पेश भयो',
+        body: `सदस्य नं. ${b.MemberNo} (ऋण नं. ${b.LoanNo}) को ऋण माग फारम पेश गरिएको छ।`,
+        link: `/loan/request/${newId}`,
+      });
+    }
+  } catch (notifyErr) {
+    console.error('Failed to notify loan request approvers:', notifyErr);
+  }
+
+  const fullData = await getLoanRequestData(newId);
   res.status(201).json({
     message: 'Loan request saved successfully',
-    id: result.insertId,
+    id: newId,
     loanRequest: withFlags(req.user, fullData.request),
     ...fullData,
   });
@@ -382,10 +400,25 @@ router.post('/:id/approve', requirePermission('loanrequest.approve'), wrap(async
     return res.status(409).json({ message: 'This loan request is already verified/approved' });
   }
 
+  const approverName = req.user.nepaliName || req.user.name;
   await pool.query(
     'UPDATE loanrequests SET ApprovedStatus = 1, ApprovedBy = ?, ApprovedAt = NOW() WHERE id = ?',
-    [req.user.name, current.id]
+    [approverName, current.id]
   );
+
+  // Notify creator
+  if (current.CreatedBy) {
+    try {
+      await notify([current.CreatedBy], {
+        type: 'loanrequest.approved',
+        title: 'ऋण माग फारम प्रमाणित भयो',
+        body: `सदस्य नं. ${current.MemberNo} (ऋण नं. ${current.LoanNo}) को ऋण माग फारम ${approverName} द्वारा प्रमाणित गरिएको छ।`,
+        link: `/loan/request/${current.id}`,
+      });
+    } catch (notifyErr) {
+      console.error('Failed to notify loan request creator:', notifyErr);
+    }
+  }
 
   const fullData = await getLoanRequestData(current.id);
   res.json({

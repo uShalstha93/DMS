@@ -17,6 +17,7 @@ import { Router } from 'express';
 import { pool } from '../db.js';
 import { authenticate, canAccessAllBranches, requirePermission } from '../middleware/auth.js';
 import { wrap } from '../utils/asyncHandler.js';
+import { notify, usersWithPermission } from '../utils/notify.js';
 
 const router = Router();
 router.use(authenticate);
@@ -30,9 +31,10 @@ const LIST_SELECT = `
     LEFT JOIN branches b ON b.code COLLATE utf8mb4_general_ci = l.BranchID`;
 
 const DETAIL_SELECT = `
-  SELECT l.*, b.name AS branch_name
+  SELECT l.*, b.name AS branch_name, u.name AS CreatedByName
     FROM loandetail l
-    LEFT JOIN branches b ON b.code COLLATE utf8mb4_general_ci = l.BranchID`;
+    LEFT JOIN branches b ON b.code COLLATE utf8mb4_general_ci = l.BranchID
+    LEFT JOIN users u ON u.id = l.CreatedBy`;
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -208,6 +210,32 @@ router.get('/stats', wrap(async (req, res) => {
     branchFilter ? [branchFilter] : []
   );
 
+  // 13. loanpersonaltamasuks pending (safe if table not yet migrated)
+  let personalTamasukRow = { total: 0, pending: 0 };
+  try {
+    const ptWhere = branchFilter ? 'WHERE BranchID = ?' : '';
+    const [[ptRes]] = await pool.query(
+      `SELECT COUNT(*) AS total,
+              COALESCE(SUM(COALESCE(ApprovedStatus, 0) = 0), 0) AS pending
+         FROM loanpersonaltamasuks ${ptWhere}`,
+      branchFilter ? [branchFilter] : []
+    );
+    personalTamasukRow = ptRes || personalTamasukRow;
+  } catch { /* table may not be migrated yet */ }
+
+  // 14. loananalysis5c pending (safe if table not yet migrated)
+  let analysis5cRow = { total: 0, pending: 0 };
+  try {
+    const a5cWhere = branchFilter ? 'WHERE BranchID = ?' : '';
+    const [[a5cRes]] = await pool.query(
+      `SELECT COUNT(*) AS total,
+              COALESCE(SUM(COALESCE(ApprovedStatus, 0) = 0), 0) AS pending
+         FROM loananalysis5c ${a5cWhere}`,
+      branchFilter ? [branchFilter] : []
+    );
+    analysis5cRow = a5cRes || analysis5cRow;
+  } catch { /* table may not be migrated yet */ }
+
   const pendingDetail = Number(lRow?.pending || 0);
   const pendingRequest = Number(rRow?.pending || 0);
   const pendingApplication = Number(aRow?.pending || 0);
@@ -220,10 +248,12 @@ router.get('/stats', wrap(async (req, res) => {
   const pendingLoanPurpose = Number(purposeRow?.pending || 0);
   const pendingMalpot = Number(malpotRow?.pending || 0);
   const pendingNaapiSakha = Number(naapiRow?.pending || 0);
-  const totalPending = pendingDetail + pendingRequest + pendingApplication + pendingRule + pendingPratigya + pendingManjurinaama + pendingPariwarikSwikriti + pendingBektigatJamani + pendingDhitoTamasuk + pendingLoanPurpose + pendingMalpot + pendingNaapiSakha;
+  const pendingPersonalTamasuk = Number(personalTamasukRow?.pending || 0);
+  const pendingAnalysis5c = Number(analysis5cRow?.pending || 0);
+  const totalPending = pendingDetail + pendingRequest + pendingApplication + pendingRule + pendingPratigya + pendingManjurinaama + pendingPariwarikSwikriti + pendingBektigatJamani + pendingDhitoTamasuk + pendingLoanPurpose + pendingMalpot + pendingNaapiSakha + pendingPersonalTamasuk + pendingAnalysis5c;
 
   res.json({
-    total: Number(lRow?.total || 0) + Number(rRow?.total || 0) + Number(aRow?.total || 0) + Number(ruleRow?.total || 0) + Number(pratigyaRow?.total || 0) + Number(manjurinaamaRow?.total || 0) + Number(swikritiRow?.total || 0) + Number(jamaniRow?.total || 0) + Number(dhitoRow?.total || 0) + Number(purposeRow?.total || 0) + Number(malpotRow?.total || 0) + Number(naapiRow?.total || 0),
+    total: Number(lRow?.total || 0) + Number(rRow?.total || 0) + Number(aRow?.total || 0) + Number(ruleRow?.total || 0) + Number(pratigyaRow?.total || 0) + Number(manjurinaamaRow?.total || 0) + Number(swikritiRow?.total || 0) + Number(jamaniRow?.total || 0) + Number(dhitoRow?.total || 0) + Number(purposeRow?.total || 0) + Number(malpotRow?.total || 0) + Number(naapiRow?.total || 0) + Number(personalTamasukRow?.total || 0) + Number(analysis5cRow?.total || 0),
     pending: totalPending,
     pendingDetail,
     pendingRequest,
@@ -237,6 +267,8 @@ router.get('/stats', wrap(async (req, res) => {
     pendingLoanPurpose,
     pendingMalpot,
     pendingNaapiSakha,
+    pendingPersonalTamasuk,
+    pendingAnalysis5c,
   });
 }));
 
@@ -417,6 +449,22 @@ router.post('/', requirePermission('loan.create'), wrap(async (req, res) => {
 
     await conn.commit();
     const loan = await getLoan(loanNo);
+
+    // Notify approvers
+    try {
+      const approverIds = await usersWithPermission('loan.approve', req.user.id, branch.code);
+      if (approverIds.length > 0) {
+        await notify(approverIds, {
+          type: 'loan.submitted',
+          title: 'नयाँ ऋण विवरण प्रमाणीकरणका लागि पेश भयो',
+          body: `सदस्य नं. ${body.MemberNo} (ऋण नं. ${loanNo}) को ऋण विवरण पेश गरिएको छ।`,
+          link: `/loan/detail/${loanNo}`,
+        });
+      }
+    } catch (notifyErr) {
+      console.error('Failed to notify loan approvers:', notifyErr);
+    }
+
     res.status(201).json({ loan: withFlags(req.user, loan) });
   } catch (err) {
     await conn.rollback();
@@ -570,10 +618,26 @@ router.post('/:loanNo/approve', requirePermission('loan.approve'), wrap(async (r
     return res.status(409).json({ message: 'This loan is already approved' });
   }
 
+  const approverName = req.user.nepaliName || req.user.name;
   await pool.query(
     'UPDATE loandetail SET ApprovedStatus = 1, ApprovedBy = ? WHERE LoanNo = ?',
-    [req.user.name, loan.LoanNo]
+    [approverName, loan.LoanNo]
   );
+
+  // Notify creator
+  if (loan.CreatedBy) {
+    try {
+      await notify([loan.CreatedBy], {
+        type: 'loan.approved',
+        title: 'ऋण विवरण प्रमाणित भयो',
+        body: `सदस्य नं. ${loan.MemberNo} (ऋण नं. ${loan.LoanNo}) को ऋण विवरण ${approverName} द्वारा प्रमाणित गरिएको छ।`,
+        link: `/loan/detail/${loan.LoanNo}`,
+      });
+    } catch (notifyErr) {
+      console.error('Failed to notify loan creator:', notifyErr);
+    }
+  }
+
   const updated = await getLoan(loan.LoanNo);
   res.json({ loan: withFlags(req.user, updated) });
 }));

@@ -223,7 +223,8 @@ export default function ViewLoanDetail() {
                 </Item>
                 <Item label="शाखा">{l.branch_name || l.BranchID}</Item>
                 <Item label="दर्ता मिति">{l.EntryDate}</Item>
-                {approved && <Item label="Approved by">{l.ApprovedBy}</Item>}
+                <Item label="दर्ता गर्ने">{l.CreatedByName || l.CreatedBy || '—'}</Item>
+                {approved && <Item label="प्रमाणित गर्ने:">{l.ApprovedBy}</Item>}
               </dl>
 
               {canApprove && !approved && !confirming && (
