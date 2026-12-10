@@ -54,6 +54,10 @@ import LoanDhitoTamasukList from './pages/loan/LoanDhitoTamasukList';
 import LoanDhitoTamasukForm from './pages/loan/LoanDhitoTamasukForm';
 import ViewLoanDhitoTamasuk from './pages/loan/ViewLoanDhitoTamasuk';
 import LoanDhitoTamasukPrint from './pages/loan/LoanDhitoTamasukPrint';
+import LoanPersonalTamasukList from './pages/loan/LoanPersonalTamasukList';
+import LoanPersonalTamasukForm from './pages/loan/LoanPersonalTamasukForm';
+import ViewLoanPersonalTamasuk from './pages/loan/ViewLoanPersonalTamasuk';
+import LoanPersonalTamasukPrint from './pages/loan/LoanPersonalTamasukPrint';
 import LoanPurposeList from './pages/loan/LoanPurposeList';
 import LoanPurposeForm from './pages/loan/LoanPurposeForm';
 import ViewLoanPurpose from './pages/loan/ViewLoanPurpose';
@@ -96,7 +100,7 @@ export default function App() {
         <Route path="documents/:id/edit" element={<Guard perm="document.create"><DocumentForm /></Guard>} />
         <Route path="documents/:id/print" element={<Guard perm="document.print"><DocumentPrint /></Guard>} />
 
-        <Route path="approvals" element={<Guard perm={['document.approve', 'membership.approve', 'loan.approve', 'loanrequest.approve', 'loanapplication.approve', 'loanrule.approve', 'loanpratigya.approve', 'loanmanjurinaama.approve', 'loanpariwarikswikriti.approve', 'loanbektigatjamani.approve', 'loandhitotamasuk.approve', 'loanpurpose.approve', 'loanmalpot.approve', 'loannaapi.approve', 'loananalysis5c.approve']}><Approvals /></Guard>} />
+        <Route path="approvals" element={<Guard perm={['document.approve', 'membership.approve', 'loan.approve', 'loanrequest.approve', 'loanapplication.approve', 'loanrule.approve', 'loanpratigya.approve', 'loanmanjurinaama.approve', 'loanpariwarikswikriti.approve', 'loanbektigatjamani.approve', 'loandhitotamasuk.approve', 'loanpersonaltamasuk.approve', 'loanpurpose.approve', 'loanmalpot.approve', 'loannaapi.approve', 'loananalysis5c.approve']}><Approvals /></Guard>} />
 
         <Route path="chat" element={<Guard perm="chat.use"><Chat /></Guard>} />
 
@@ -167,7 +171,13 @@ export default function App() {
         <Route path="loan/dhito-tamasuk/:id/print" element={<Guard perm="loandhitotamasuk.view"><LoanDhitoTamasukPrint /></Guard>} />
         <Route path="loan/dhito-tamasuk/print/:id" element={<Guard perm="loandhitotamasuk.view"><LoanDhitoTamasukPrint /></Guard>} />
         
-        <Route path="loan/personal-tamasuk" element={<ComingSoon title="Loan Personal Tamasuk" description="Details of sanctioned loans." />} />
+        <Route path="loan/personal-tamasuk" element={<Guard perm="loanpersonaltamasuk.view"><LoanPersonalTamasukList /></Guard>} />
+        <Route path="loan/personal-tamasuk/new" element={<Guard perm="loanpersonaltamasuk.create"><LoanPersonalTamasukForm /></Guard>} />
+        <Route path="loan/personal-tamasuk/edit/:id" element={<Guard perm="loanpersonaltamasuk.edit"><LoanPersonalTamasukForm /></Guard>} />
+        <Route path="loan/personal-tamasuk/:id" element={<Guard perm="loanpersonaltamasuk.view"><ViewLoanPersonalTamasuk /></Guard>} />
+        <Route path="loan/personal-tamasuk/:id/edit" element={<Guard perm="loanpersonaltamasuk.edit"><LoanPersonalTamasukForm /></Guard>} />
+        <Route path="loan/personal-tamasuk/:id/print" element={<Guard perm="loanpersonaltamasuk.view"><LoanPersonalTamasukPrint /></Guard>} />
+        <Route path="loan/personal-tamasuk/print/:id" element={<Guard perm="loanpersonaltamasuk.view"><LoanPersonalTamasukPrint /></Guard>} />
         <Route path="loan/purpose" element={<Guard perm="loanpurpose.view"><LoanPurposeList /></Guard>} />
         <Route path="loan/purpose/new" element={<Guard perm="loanpurpose.create"><LoanPurposeForm /></Guard>} />
         <Route path="loan/purpose/edit/:id" element={<Guard perm="loanpurpose.edit"><LoanPurposeForm /></Guard>} />

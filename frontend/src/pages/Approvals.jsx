@@ -15,6 +15,7 @@ import { loanManjurinaamaApi } from '../api/loanManjurinaama';
 import { loanPariwarikSwikritiApi } from '../api/loanPariwarikSwikriti';
 import { loanBektigatJamaniApi } from '../api/loanBektigatJamani';
 import { loanDhitoTamasukApi } from '../api/loanDhitoTamasuk';
+import { loanPersonalTamasukApi } from '../api/loanPersonalTamasuk';
 import { loanPurposeApi } from '../api/loanPurpose';
 import { loanMalpotApi } from '../api/loanMalpot';
 import { loanNaapiSakhaApi } from '../api/loanNaapiSakha';
@@ -37,6 +38,7 @@ function PendingLoans() {
   const canApprovePariwarik = useSelector(selectCan('loanpariwarikswikriti.approve'));
   const canApproveJamani = useSelector(selectCan('loanbektigatjamani.approve'));
   const canApproveDhito = useSelector(selectCan('loandhitotamasuk.approve'));
+  const canApprovePersonalTamasuk = useSelector(selectCan('loanpersonaltamasuk.approve'));
   const canApprovePurpose = useSelector(selectCan('loanpurpose.approve'));
   const canApproveMalpot = useSelector(selectCan('loanmalpot.approve'));
   const canApproveNaapi = useSelector(selectCan('loannaapi.approve'));
@@ -52,6 +54,7 @@ function PendingLoans() {
   const [pariwarikSwikritis, setPariwarikSwikritis] = useState([]);
   const [bektigatJamanis, setBektigatJamanis] = useState([]);
   const [dhitoTamasuks, setDhitoTamasuks] = useState([]);
+  const [personalTamasuks, setPersonalTamasuks] = useState([]);
   const [purposes, setPurposes] = useState([]);
   const [malpots, setMalpots] = useState([]);
   const [naapis, setNaapis] = useState([]);
@@ -71,12 +74,13 @@ function PendingLoans() {
       loanPariwarikSwikritiApi.list({ status: 'PENDING' }),
       loanBektigatJamaniApi.list({ status: 'PENDING' }),
       loanDhitoTamasukApi.list({ status: 'PENDING' }),
+      loanPersonalTamasukApi.list({ status: 'PENDING' }),
       loanPurposeApi.list({ status: 'PENDING' }),
       loanMalpotApi.list({ status: 'PENDING' }),
       loanNaapiSakhaApi.list({ status: 'PENDING' }),
       loanAnalysis5cApi.list({ status: 'PENDING' }),
     ])
-      .then(([lRes, rRes, aRes, ruleRes, pratigyaRes, manjuriRes, pariwarikRes, jamaniRes, dhitoRes, purposeRes, malpotRes, naapiRes, analysis5cRes]) => {
+      .then(([lRes, rRes, aRes, ruleRes, pratigyaRes, manjuriRes, pariwarikRes, jamaniRes, dhitoRes, personalTamasukRes, purposeRes, malpotRes, naapiRes, analysis5cRes]) => {
         if (lRes.status === 'fulfilled') setLoans(lRes.value || []);
         if (rRes.status === 'fulfilled') setRequests(rRes.value || []);
         if (aRes.status === 'fulfilled') setApplications(aRes.value || []);
@@ -86,6 +90,7 @@ function PendingLoans() {
         if (pariwarikRes.status === 'fulfilled') setPariwarikSwikritis(pariwarikRes.value || []);
         if (jamaniRes.status === 'fulfilled') setBektigatJamanis(jamaniRes.value || []);
         if (dhitoRes.status === 'fulfilled') setDhitoTamasuks(dhitoRes.value || []);
+        if (personalTamasukRes.status === 'fulfilled') setPersonalTamasuks(personalTamasukRes.value || []);
         if (purposeRes.status === 'fulfilled') setPurposes(purposeRes.value || []);
         if (malpotRes.status === 'fulfilled') setMalpots(malpotRes.value || []);
         if (naapiRes.status === 'fulfilled') setNaapis(naapiRes.value || []);
@@ -101,7 +106,7 @@ function PendingLoans() {
   const head = 'px-4 py-3 font-medium';
 
   const filterTabs = [
-    { key: 'all', label: 'सबै (All)', count: loans.length + requests.length + applications.length + rules.length + pratigyas.length + manjurinaamas.length + pariwarikSwikritis.length + bektigatJamanis.length + dhitoTamasuks.length + purposes.length + malpots.length + naapis.length + analyses5c.length },
+    { key: 'all', label: 'सबै (All)', count: loans.length + requests.length + applications.length + rules.length + pratigyas.length + manjurinaamas.length + pariwarikSwikritis.length + bektigatJamanis.length + dhitoTamasuks.length + personalTamasuks.length + purposes.length + malpots.length + naapis.length + analyses5c.length },
     { key: 'detail', label: 'ऋण विवरण (Detail)', count: loans.length },
     { key: 'request', label: 'ऋण माग (Request)', count: requests.length },
     { key: 'application', label: 'कर्जा प्रस्ताव (Application)', count: applications.length },
@@ -111,6 +116,7 @@ function PendingLoans() {
     { key: 'pariwarik', label: 'पारिवारिक स्वीकृति (Pariwarik)', count: pariwarikSwikritis.length },
     { key: 'jamani', label: 'व्यक्तिगत जमानी (Bektigat Jamani)', count: bektigatJamanis.length },
     { key: 'dhito', label: 'धितो तमसुक (Dhito Tamasuk)', count: dhitoTamasuks.length },
+    { key: 'personal_tamasuk', label: 'व्यक्तिगत तमसुक (Personal Tamasuk)', count: personalTamasuks.length },
     { key: 'purpose', label: 'ऋण सदुपयोग (Purpose of Loan)', count: purposes.length },
     { key: 'malpot', label: 'मालपोत निवेदन (Malpot Application)', count: malpots.length },
     { key: 'naapi', label: 'नापी शाखा (Naapi Sakha)', count: naapis.length },
@@ -925,6 +931,64 @@ function PendingLoans() {
       )}
 
       {/* 5C Analysis (५ सि विश्लेषण) */}
+      {(subTab === 'all' || subTab === 'personal_tamasuk') && canApprovePersonalTamasuk && (
+        <div className="panel overflow-hidden mb-6">
+          <div className="flex items-center justify-between border-b border-rule px-4 py-3 bg-slate-50/50">
+            <h3 className="text-sm font-semibold text-slate-800">व्यक्तिगत तमसुक (Personal Tamasuk)</h3>
+            <span className="text-xs text-slate-500">{personalTamasuks.length} waiting</span>
+          </div>
+          {personalTamasuks.length === 0 ? (
+            <p className="p-6 text-center text-sm text-slate-500">कुनै व्यक्तिगत तमसुक स्वीकृतिको लागि बाँकी छैन।</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-rule text-left text-xs uppercase tracking-wider text-slate-500">
+                    <th className={head}>सदस्य / ऋणी</th>
+                    <th className={head}>ऋण नं. / प्रकार</th>
+                    <th className={head}>फारम मिति</th>
+                    <th className={head}>ऋण रकम</th>
+                    <th className={head}>जमानी सदस्य</th>
+                    {allBranches && <th className={head}>शाखा</th>}
+                    <th className={`${head} text-right`}>कार्य</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {personalTamasuks.map((pt) => (
+                    <tr key={pt.id} className="hover:bg-slate-50">
+                      <td className="px-4 py-3 font-medium text-slate-900">
+                        <div>{pt.BorrowerName || pt.MemberName || '—'}</div>
+                        <div className="text-xs text-slate-400">सदस्य नं: {pt.MemberNo}</div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="font-medium text-slate-900">{pt.LoanNo}</div>
+                        <div className="text-xs text-slate-400">{pt.LoanType || pt.LoanPurpose || '—'}</div>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-600 font-mono">
+                        {pt.EntryDate || '—'}
+                      </td>
+                      <td className="px-4 py-3 font-semibold text-slate-900 tabular-nums">
+                        {pt.LoanAmount ? `रु. ${pt.LoanAmount}` : '—'}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-600">
+                        {pt.JamaniName || '—'} {pt.JamaniMemberNo ? `(${pt.JamaniMemberNo})` : ''}
+                      </td>
+                      {allBranches && <td className="px-4 py-3 text-xs text-slate-500">{pt.branch_name || pt.BranchID}</td>}
+                      <td className="px-4 py-3 text-right">
+                        <Link to={`/loan/personal-tamasuk/${pt.id}`} className="inline-flex items-center gap-1.5 font-medium text-ledger hover:underline">
+                          <Eye size={15} />Review
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 5C Analysis (५ सि विश्लेषण) */}
       {(subTab === 'all' || subTab === 'analysis5c') && canApproveAnalysis5c && (
         <div className="panel overflow-hidden mb-6">
           <div className="flex items-center justify-between border-b border-rule px-4 py-3 bg-slate-50/50">
@@ -1040,6 +1104,64 @@ function PendingMembers() {
       )}
 
       {/* 5C Analysis (५ सि विश्लेषण) */}
+      {(subTab === 'all' || subTab === 'personal_tamasuk') && canApprovePersonalTamasuk && (
+        <div className="panel overflow-hidden mb-6">
+          <div className="flex items-center justify-between border-b border-rule px-4 py-3 bg-slate-50/50">
+            <h3 className="text-sm font-semibold text-slate-800">व्यक्तिगत तमसुक (Personal Tamasuk)</h3>
+            <span className="text-xs text-slate-500">{personalTamasuks.length} waiting</span>
+          </div>
+          {personalTamasuks.length === 0 ? (
+            <p className="p-6 text-center text-sm text-slate-500">कुनै व्यक्तिगत तमसुक स्वीकृतिको लागि बाँकी छैन।</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-rule text-left text-xs uppercase tracking-wider text-slate-500">
+                    <th className={head}>सदस्य / ऋणी</th>
+                    <th className={head}>ऋण नं. / प्रकार</th>
+                    <th className={head}>फारम मिति</th>
+                    <th className={head}>ऋण रकम</th>
+                    <th className={head}>जमानी सदस्य</th>
+                    {allBranches && <th className={head}>शाखा</th>}
+                    <th className={`${head} text-right`}>कार्य</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {personalTamasuks.map((pt) => (
+                    <tr key={pt.id} className="hover:bg-slate-50">
+                      <td className="px-4 py-3 font-medium text-slate-900">
+                        <div>{pt.BorrowerName || pt.MemberName || '—'}</div>
+                        <div className="text-xs text-slate-400">सदस्य नं: {pt.MemberNo}</div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="font-medium text-slate-900">{pt.LoanNo}</div>
+                        <div className="text-xs text-slate-400">{pt.LoanType || pt.LoanPurpose || '—'}</div>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-600 font-mono">
+                        {pt.EntryDate || '—'}
+                      </td>
+                      <td className="px-4 py-3 font-semibold text-slate-900 tabular-nums">
+                        {pt.LoanAmount ? `रु. ${pt.LoanAmount}` : '—'}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-600">
+                        {pt.JamaniName || '—'} {pt.JamaniMemberNo ? `(${pt.JamaniMemberNo})` : ''}
+                      </td>
+                      {allBranches && <td className="px-4 py-3 text-xs text-slate-500">{pt.branch_name || pt.BranchID}</td>}
+                      <td className="px-4 py-3 text-right">
+                        <Link to={`/loan/personal-tamasuk/${pt.id}`} className="inline-flex items-center gap-1.5 font-medium text-ledger hover:underline">
+                          <Eye size={15} />Review
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 5C Analysis (५ सि विश्लेषण) */}
       {(subTab === 'all' || subTab === 'analysis5c') && canApproveAnalysis5c && (
         <div className="panel overflow-hidden mb-6">
           <div className="flex items-center justify-between border-b border-rule px-4 py-3 bg-slate-50/50">
@@ -1111,6 +1233,7 @@ export default function Approvals() {
       p.includes('loanpariwarikswikriti.approve') ||
       p.includes('loanbektigatjamani.approve') ||
       p.includes('loandhitotamasuk.approve') ||
+      p.includes('loanpersonaltamasuk.approve') ||
       p.includes('loanpurpose.approve') ||
       p.includes('loanmalpot.approve') ||
       p.includes('loannaapi.approve') ||

@@ -36,7 +36,7 @@ const GROUPS = [
           { to: '/loan/pariwarik-swikriti', label: 'Pariwarik Swikriti', perm: 'loanpariwarikswikriti.view' },
           { to: '/loan/bektigat-jamani', label: 'Bektigat Jamani', perm: 'loanbektigatjamani.view' },
           { to: '/loan/dhito-tamasuk', label: 'Dhito Tamasuk', perm: 'loandhitotamasuk.view' },
-          { to: '/loan/personal-tamasuk', label: 'Personal Tamasuk' },
+          { to: '/loan/personal-tamasuk', label: 'Personal Tamasuk', perm: 'loanpersonaltamasuk.view' },
           { to: '/loan/purpose', label: 'Purpose Of Loan', perm: 'loanpurpose.view' },
           { to: '/loan/malpot-application', label: 'Malpot Application', perm: 'loanmalpot.view' },
           { to: '/loan/naapi-saakha', label: 'Naapi Saakha', perm: 'loannaapi.view' },
@@ -49,7 +49,7 @@ const GROUPS = [
   },
   {
     title: 'Review',
-    items: [{ to: '/approvals', label: 'Approvals', icon: ClipboardCheck, perm: ['document.approve', 'membership.approve', 'loan.approve', 'loanrequest.approve', 'loanapplication.approve', 'loanrule.approve', 'loanpratigya.approve', 'loanmanjurinaama.approve', 'loanpariwarikswikriti.approve', 'loanbektigatjamani.approve', 'loandhitotamasuk.approve', 'loanpurpose.approve', 'loanmalpot.approve', 'loannaapi.approve', 'loananalysis5c.approve'], badge: 'pending' }],
+    items: [{ to: '/approvals', label: 'Approvals', icon: ClipboardCheck, perm: ['document.approve', 'membership.approve', 'loan.approve', 'loanrequest.approve', 'loanapplication.approve', 'loanrule.approve', 'loanpratigya.approve', 'loanmanjurinaama.approve', 'loanpariwarikswikriti.approve', 'loanbektigatjamani.approve', 'loandhitotamasuk.approve', 'loanpersonaltamasuk.approve', 'loanpurpose.approve', 'loanmalpot.approve', 'loannaapi.approve', 'loananalysis5c.approve'], badge: 'pending' }],
   },
   {
     title: 'Team',
@@ -135,6 +135,7 @@ export default function Sidebar({ open, onClose }) {
     permissions.includes('loanpariwarikswikriti.approve') ||
     permissions.includes('loanbektigatjamani.approve') ||
     permissions.includes('loandhitotamasuk.approve') ||
+    permissions.includes('loanpersonaltamasuk.approve') ||
     permissions.includes('loanpurpose.approve') ||
     permissions.includes('loanmalpot.approve') ||
     permissions.includes('loannaapi.approve') ||
