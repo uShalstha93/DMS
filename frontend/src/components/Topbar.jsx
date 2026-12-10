@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { Bell, LogOut, Menu, UserCircle2, ChevronRight } from 'lucide-react';
+import { Bell, LogOut, Menu, UserCircle2, ChevronRight, Key } from 'lucide-react';
 import { logout } from '../store/authSlice';
 import { markAllRead, markRead } from '../store/notificationsSlice';
 import { dateTime } from '../utils/format';
@@ -108,9 +108,13 @@ export default function Topbar({ onMenu }) {
               <p className="text-sm">
                 Branch: <span className="font-medium">{user?.branch?.name} ({user?.branch?.code})</span>
               </p>
+              <button className="flex items-center gap-3 px-4 py-1 mt-3 text-sm bg-white rounded text-red-600 hover:bg-red-50 transition-colors">
+                <Key size={14} />
+                <span>Change Password</span>
+              </button>
               <p className="mt-2 text-xs text-slate-400">You can:</p>
               <ul className="mt-1 space-y-0.5 text-sm text-slate-300">
-                {user?.permissions?.map((p) => <li key={p}>{p}</li>)}
+                {/* {user?.permissions?.map((p) => <li key={p}>{p}</li>)} */}
               </ul>
             </div>
           )}
