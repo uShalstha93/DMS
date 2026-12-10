@@ -33,7 +33,8 @@ export default function LoanRequestPrint() {
   if (loading) return <p className="p-4 text-sm text-slate-500">लोड हुँदैछ...</p>;
   if (error || !data) return <p className="p-4 text-sm text-stamp">{error || 'डाटा फेला परेन।'}</p>;
 
-  const { request: r, member: m, loan: l, dhitoDetail: d, branch: b, staffs } = data;
+  const { request: r, member: m, loan: l, dhitoDetail: d, dhitoList = [], enterprise: ent, branch: b, staffs } = data;
+  const dhitos = dhitoList.length > 0 ? dhitoList : d ? [d] : [{}];
 
   const age = m?.DOB ? calculateAgeFromNepaliDate(m.DOB) : null;
   const nepaliAge = age !== null ? convertToNepaliNumber(age) : '';
@@ -87,8 +88,18 @@ export default function LoanRequestPrint() {
             <div className="flex items-start justify-between pb-2">
               <div className="text-xs">
                 <p className="font-bold">श्री व्यवस्थापक / ऋण संयोजक / अध्यक्ष ज्यू,</p>
-                <p className="font-bold text-sm">{b?.name || 'सहकारी संस्था लिमिटेड'}</p>
-                <p className="text-xs">{b?.address || 'ठेगाना'}</p>
+                <p className="font-bold text-sm">
+                  {ent?.companyname || ent?.CompanyName || b?.name || 'सहकारी संस्था लिमिटेड'}
+                </p>
+                <p className="text-xs">
+                  {[
+                    ent?.munvdc || ent?.MunVDC,
+                    ent?.wardno ? `वडा नं. ${convertToNepaliNumber(ent.wardno)}` : '',
+                    ent?.district || ent?.District,
+                  ]
+                    .filter(Boolean)
+                    .join(', ') || ent?.tole || b?.address || 'ठेगाना'}
+                </p>
               </div>
               <div className="mr-2 flex h-24 w-20 items-center justify-center overflow-hidden border border-gray-400 bg-gray-50">
                 {m?.PhotoIm ? (
@@ -252,16 +263,18 @@ export default function LoanRequestPrint() {
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
-                    <td className="border border-black px-1 py-1 text-center">१</td>
-                    <td className="border border-black px-2 py-1 font-medium">{d?.DhitoPerson || '—'}</td>
-                    <td className="border border-black px-2 py-1">{d?.DhitoType || '—'}</td>
-                    <td className="border border-black px-2 py-1">{d?.DhitoVDCMUN || '—'}</td>
-                    <td className="border border-black px-1 py-1">{[d?.DhitoWardNo, d?.DhitoBlockNo].filter(Boolean).join(' / ') || '—'}</td>
-                    <td className="border border-black px-2 py-1 text-center">{d?.DhitoKittaNo || '—'}</td>
-                    <td className="border border-black px-2 py-1">{d?.DhitoArea || '—'}</td>
-                    <td className="border border-black px-1 py-1">{d?.Remarks || '—'}</td>
-                  </tr>
+                  {dhitos.map((item, idx) => (
+                    <tr key={item?.id || idx}>
+                      <td className="border border-black px-1 py-1 text-center">{convertToNepaliNumber(idx + 1)}</td>
+                      <td className="border border-black px-2 py-1 font-medium">{item?.DhitoPerson || '—'}</td>
+                      <td className="border border-black px-2 py-1">{item?.DhitoType || '—'}</td>
+                      <td className="border border-black px-2 py-1">{item?.DhitoVDCMUN || '—'}</td>
+                      <td className="border border-black px-1 py-1">{[item?.DhitoWardNo, item?.DhitoBlockNo].filter(Boolean).join(' / ') || '—'}</td>
+                      <td className="border border-black px-2 py-1 text-center">{item?.DhitoKittaNo || '—'}</td>
+                      <td className="border border-black px-2 py-1">{item?.DhitoArea || '—'}</td>
+                      <td className="border border-black px-1 py-1">{item?.Remarks || '—'}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>

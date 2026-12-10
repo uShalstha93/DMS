@@ -11,6 +11,7 @@ import { calculateAgeFromNepaliDate } from '../../utils/CalcAge';
 import { convertToNepaliWords } from '../../utils/NumberToNepaliWordConverter';
 import PageHeader from '../../components/PageHeader';
 import { loanRequestsApi } from '../../api/loanRequests';
+import { organizationApi } from '../../api/organization';
 import { errorMessage } from '../../api/axios';
 
 const IMG_URL = import.meta.env.VITE_IMG_URL;
@@ -35,6 +36,8 @@ export default function LoanRequestForm() {
   const [memberDetail, setMemberDetail] = useState(null);
   const [loanDetail, setLoanDetail] = useState(null);
   const [dhitoDetail, setDhitoDetail] = useState(null);
+  const [dhitoList, setDhitoList] = useState([]);
+  const [enterprise, setEnterprise] = useState(null);
   const [branchDetail, setBranchDetail] = useState(null);
   const [staffList, setStaffList] = useState([]);
 
@@ -43,11 +46,14 @@ export default function LoanRequestForm() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  // 1. Load initial members list for select/autocomplete
+  // 1. Load initial members list and organization details
   useEffect(() => {
     loanRequestsApi.members()
       .then((m) => setMembers(m || []))
       .catch((e) => console.error('Error fetching members:', e));
+    organizationApi.get()
+      .then((org) => setEnterprise(org || null))
+      .catch((e) => console.error('Error fetching organization:', e));
   }, []);
 
   // 2. If editing existing request, load data
@@ -98,6 +104,8 @@ export default function LoanRequestForm() {
         setMemberDetail(data.member);
         setLoanDetail(data.loan);
         setDhitoDetail(data.dhitoDetail);
+        setDhitoList(data.dhitoList || (data.dhitoDetail ? [data.dhitoDetail] : []));
+        if (data.enterprise) setEnterprise(data.enterprise);
         setBranchDetail(data.branch);
         setStaffList(data.staffs || []);
 
@@ -152,6 +160,7 @@ export default function LoanRequestForm() {
     setSelectedLoanNo('');
     setLoanDetail(null);
     setDhitoDetail(null);
+    setDhitoList([]);
 
     if (!memberNo) {
       setLoans([]);
@@ -184,6 +193,8 @@ export default function LoanRequestForm() {
       setMemberDetail(ctx.member);
       setLoanDetail(ctx.loan);
       setDhitoDetail(ctx.dhitoDetail);
+      setDhitoList(ctx.dhitoList || (ctx.dhitoDetail ? [ctx.dhitoDetail] : []));
+      if (ctx.enterprise) setEnterprise(ctx.enterprise);
       setBranchDetail(ctx.branch);
       setStaffList(ctx.staffs || []);
       // If loan already has business name / purpose, preset some defaults
@@ -307,8 +318,18 @@ export default function LoanRequestForm() {
               <div className="flex flex-col-reverse justify-between gap-4 border-b border-rule pb-4 sm:flex-row sm:items-start">
                 <div className="space-y-1">
                   <p className="text-sm font-bold text-slate-700">श्री व्यवस्थापक / ऋण संयोजक / अध्यक्ष ज्यू,</p>
-                  <p className="text-lg font-bold text-ink">{branchDetail?.name || myBranch?.name || 'सहकारी संस्था लिमिटेड'}</p>
-                  <p className="text-sm text-slate-600">{branchDetail?.address || myBranch?.address || 'ठेगाना'}</p>
+                  <p className="text-lg font-bold text-ink">
+                    {enterprise?.companyname || enterprise?.CompanyName || branchDetail?.name || myBranch?.name || 'सहकारी संस्था लिमिटेड'}
+                  </p>
+                  <p className="text-sm text-slate-600">
+                    {[
+                      enterprise?.munvdc || enterprise?.MunVDC,
+                      enterprise?.wardno ? `वडा नं. ${convertToNepaliNumber(enterprise.wardno)}` : '',
+                      enterprise?.district || enterprise?.District,
+                    ]
+                      .filter(Boolean)
+                      .join(', ') || enterprise?.tole || branchDetail?.address || myBranch?.address || 'ठेगाना'}
+                  </p>
                   <h3 className="pt-2 font-bold text-ledger-dark underline">विषय: ऋण रकम माग सम्बन्धमा।</h3>
                 </div>
 
@@ -513,16 +534,18 @@ export default function LoanRequestForm() {
                       </tr>
                     </thead>
                     <tbody>
-                      <tr>
-                        <td className="px-2 py-2">१</td>
-                        <td className="px-2 py-2 font-medium">{dhitoDetail?.DhitoPerson || '—'}</td>
-                        <td className="px-2 py-2">{dhitoDetail?.DhitoType || '—'}</td>
-                        <td className="px-2 py-2">{dhitoDetail?.DhitoVDCMUN || '—'}</td>
-                        <td className="px-2 py-2">{[dhitoDetail?.DhitoWardNo, dhitoDetail?.DhitoBlockNo].filter(Boolean).join(' / ') || '—'}</td>
-                        <td className="px-2 py-2 tabular-nums">{dhitoDetail?.DhitoKittaNo || '—'}</td>
-                        <td className="px-2 py-2">{dhitoDetail?.DhitoArea || '—'}</td>
-                        <td className="px-2 py-2">{dhitoDetail?.Remarks || '—'}</td>
-                      </tr>
+                      {(dhitoList.length > 0 ? dhitoList : dhitoDetail ? [dhitoDetail] : [{}]).map((d, idx) => (
+                        <tr key={d?.id || idx} className="border-t border-rule">
+                          <td className="px-2 py-2">{convertToNepaliNumber(idx + 1)}</td>
+                          <td className="px-2 py-2 font-medium">{d?.DhitoPerson || '—'}</td>
+                          <td className="px-2 py-2">{d?.DhitoType || '—'}</td>
+                          <td className="px-2 py-2">{d?.DhitoVDCMUN || '—'}</td>
+                          <td className="px-2 py-2">{[d?.DhitoWardNo, d?.DhitoBlockNo].filter(Boolean).join(' / ') || '—'}</td>
+                          <td className="px-2 py-2 tabular-nums">{d?.DhitoKittaNo || '—'}</td>
+                          <td className="px-2 py-2">{d?.DhitoArea || '—'}</td>
+                          <td className="px-2 py-2">{d?.Remarks || '—'}</td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>

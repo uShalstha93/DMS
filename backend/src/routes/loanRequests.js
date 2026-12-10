@@ -53,7 +53,11 @@ async function getLoanRequestData(id) {
   // Fetch Sakshi Detail
   const [sakshiRows] = await pool.query('SELECT * FROM sakshidetail WHERE LoanNo = ?', [request.LoanNo]);
 
-  // Enterprise details (from branch or first branch)
+  // Enterprise details
+  const [orgRows] = await pool.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
+  const enterprise = orgRows[0] || {};
+
+  // Branch details
   const [branchRows] = await pool.query('SELECT * FROM branches WHERE code = ?', [request.BranchID || member.BranchID || '']);
   const branch = branchRows[0] || {};
 
@@ -71,6 +75,7 @@ async function getLoanRequestData(id) {
     dhitoDetail: dhitoRows[0] || null,
     dhitoList: dhitoRows,
     sakshiList: sakshiRows,
+    enterprise,
     branch,
     staffs,
   };
@@ -186,12 +191,16 @@ router.get('/context/:memberNo/:loanNo', requirePermission('loanrequest.create',
     }
   }
 
+  const [orgRows] = await pool.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
+  const enterprise = orgRows[0] || {};
+
   res.json({
     member,
     loan,
     dhitoDetail: dRows[0] || null,
     dhitoList: dRows,
     sakshiList: sRows,
+    enterprise,
     branch,
     staffs,
   });

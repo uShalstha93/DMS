@@ -64,7 +64,8 @@ export default function ViewLoanRequest() {
   if (loading) return <p className="p-4 text-sm text-slate-500">लोड हुँदैछ...</p>;
   if (!data) return <p className="p-4 text-sm text-stamp">विवरण फेला परेन।</p>;
 
-  const { request: r, member: m, loan: l, dhitoDetail: d, branch: b, staffs } = data;
+  const { request: r, member: m, loan: l, dhitoDetail: d, dhitoList = [], enterprise: ent, branch: b, staffs } = data;
+  const dhitos = dhitoList.length > 0 ? dhitoList : d ? [d] : [{}];
   const isApproved = r.ApprovedStatus === 1;
 
   const age = m?.DOB ? calculateAgeFromNepaliDate(m.DOB) : null;
@@ -112,9 +113,18 @@ export default function ViewLoanRequest() {
           <div className="panel p-6">
             <div className="flex items-start justify-between border-b border-rule pb-4">
               <div>
-                <h3 className="font-bold text-ink">{b?.name || 'सहकारी संस्था लिमिटेड'}</h3>
-                <p className='text-xs text-slate-500'>{b?.address || 'ठेगाना'}</p>
-                {/* <p className="text-xs text-slate-500">{ent?.district || ''} {ent?.munvdc ? `, ${ent.munvdc}` : ''} {ent?.wardno ? `-${convertToNepaliNumber(ent.wardno)}` : ''}, {ent?.tole || ''}</p> */}
+                <h3 className="font-bold text-ink">
+                  {ent?.companyname || ent?.CompanyName || b?.name || 'सहकारी संस्था लिमिटेड'}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {[
+                    ent?.munvdc || ent?.MunVDC,
+                    ent?.wardno ? `वडा नं. ${convertToNepaliNumber(ent.wardno)}` : '',
+                    ent?.district || ent?.District,
+                  ]
+                    .filter(Boolean)
+                    .join(', ') || ent?.tole || b?.address || 'ठेगाना'}
+                </p>
                 <h2 className="mt-2 text-base font-bold text-ledger-dark underline">
                   विषय: ऋण रकम माग सम्बन्धमा।
                 </h2>
@@ -180,15 +190,35 @@ export default function ViewLoanRequest() {
             {/* 4. Dhito */}
             <div className="mt-4">
               <h4 className="mb-2 text-sm font-bold text-ink">४. धितोको विवरण:</h4>
-              <div className="rounded border border-rule p-3 text-sm">
-                <div className="grid gap-2 sm:grid-cols-3">
-                  <p><span className="text-slate-600">धितो दिनेको नाम:</span> <span className="font-medium">{d?.DhitoPerson || '—'}</span></p>
-                  <p><span className="text-slate-600">धितो प्रकार:</span> <span>{d?.DhitoType || '—'}</span></p>
-                  <p><span className="text-slate-600">कित्ता नं:</span> <span>{d?.DhitoKittaNo || '—'}</span></p>
-                  <p><span className="text-slate-600">स्थान:</span> <span>{[d?.DhitoVDCMUN, d?.DhitoWardNo].filter(Boolean).join('-') || '—'}</span></p>
-                  <p><span className="text-slate-600">क्षेत्रफल:</span> <span>{d?.DhitoArea || '—'}</span></p>
-                  <p><span className="text-slate-600">कैफियत:</span> <span>{d?.Remarks || '—'}</span></p>
-                </div>
+              <div className="overflow-x-auto rounded border border-rule">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-paper text-xs font-semibold text-slate-700">
+                    <tr>
+                      <th className="px-2 py-2">क्र.सं.</th>
+                      <th className="px-2 py-2">धितो दिनेको नाम</th>
+                      <th className="px-2 py-2">धितोको किसिम</th>
+                      <th className="px-2 py-2">गा.वि.स./न.पा.</th>
+                      <th className="px-2 py-2">वडा / ब्लक</th>
+                      <th className="px-2 py-2">कित्ता नं.</th>
+                      <th className="px-2 py-2">क्षेत्रफल</th>
+                      <th className="px-2 py-2">कैफियत</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {dhitos.map((item, idx) => (
+                      <tr key={item?.id || idx} className="border-t border-rule">
+                        <td className="px-2 py-2">{convertToNepaliNumber(idx + 1)}</td>
+                        <td className="px-2 py-2 font-medium">{item?.DhitoPerson || '—'}</td>
+                        <td className="px-2 py-2">{item?.DhitoType || '—'}</td>
+                        <td className="px-2 py-2">{item?.DhitoVDCMUN || '—'}</td>
+                        <td className="px-2 py-2">{[item?.DhitoWardNo, item?.DhitoBlockNo].filter(Boolean).join(' / ') || '—'}</td>
+                        <td className="px-2 py-2 tabular-nums">{item?.DhitoKittaNo || '—'}</td>
+                        <td className="px-2 py-2">{item?.DhitoArea || '—'}</td>
+                        <td className="px-2 py-2">{item?.Remarks || '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
 
