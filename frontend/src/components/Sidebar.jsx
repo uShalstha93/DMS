@@ -19,7 +19,7 @@ const GROUPS = [
     title: 'Workspace',
     items: [
       { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-      { to: '/documents', label: 'Documents', icon: FileText },
+      // { to: '/documents', label: 'Documents', icon: FileText },
       // { to: '/documents/new', label: 'New document', icon: FilePlus2, perm: 'document.create' },
       { to: '/membership', label: 'Membership', icon: BadgeCheck, perm: 'membership.view' },
       {

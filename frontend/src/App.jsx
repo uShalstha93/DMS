@@ -94,11 +94,11 @@ export default function App() {
       <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
         <Route index element={<Dashboard />} />
 
-        <Route path="documents" element={<DocumentList />} />
+        {/* <Route path="documents" element={<DocumentList />} />
         <Route path="documents/new" element={<Guard perm="document.create"><DocumentForm /></Guard>} />
         <Route path="documents/:id" element={<DocumentDetail />} />
         <Route path="documents/:id/edit" element={<Guard perm="document.create"><DocumentForm /></Guard>} />
-        <Route path="documents/:id/print" element={<Guard perm="document.print"><DocumentPrint /></Guard>} />
+        <Route path="documents/:id/print" element={<Guard perm="document.print"><DocumentPrint /></Guard>} /> */}
 
         <Route path="approvals" element={<Guard perm={['document.approve', 'membership.approve', 'loan.approve', 'loanrequest.approve', 'loanapplication.approve', 'loanrule.approve', 'loanpratigya.approve', 'loanmanjurinaama.approve', 'loanpariwarikswikriti.approve', 'loanbektigatjamani.approve', 'loandhitotamasuk.approve', 'loanpersonaltamasuk.approve', 'loanpurpose.approve', 'loanmalpot.approve', 'loannaapi.approve', 'loananalysis5c.approve']}><Approvals /></Guard>} />
 
