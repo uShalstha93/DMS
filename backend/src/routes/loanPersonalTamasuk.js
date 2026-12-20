@@ -1,11 +1,9 @@
 import { Router } from 'express';
-import { pool } from '../db.js';
-import { authenticate, canAccessAllBranches, requirePermission } from '../middleware/auth.js';
+import { canAccessAllBranches, requirePermission } from '../middleware/authTenant.js';
 import { wrap } from '../utils/asyncHandler.js';
 import { notify, usersWithPermission } from '../utils/notify.js';
 
 const router = Router();
-router.use(authenticate);
 
 const LIST_SELECT = `
   SELECT lpt.id, lpt.MemberNo, lpt.LoanNo, lpt.EntryDate,
@@ -51,8 +49,8 @@ function buildDepositJamaniList(loan) {
   ];
 }
 
-async function getLoanPersonalTamasukData(id) {
-  const [rows] = await pool.query(
+async function getLoanPersonalTamasukData(db, id) {
+  const [rows] = await db.query(
     `SELECT lpt.*, b.name AS branch_name, b.id AS branch_table_id
        FROM loanpersonaltamasuks lpt
        LEFT JOIN branches b ON b.code COLLATE utf8mb4_general_ci = lpt.BranchID COLLATE utf8mb4_general_ci
@@ -70,26 +68,26 @@ async function getLoanPersonalTamasukData(id) {
     }
   }
 
-  const [memberRows] = await pool.query('SELECT * FROM memberdetail WHERE MemberNo = ?', [personalTamasuk.MemberNo]);
+  const [memberRows] = await db.query('SELECT * FROM memberdetail WHERE MemberNo = ?', [personalTamasuk.MemberNo]);
   const member = memberRows[0] || {};
 
-  const [loanRows] = await pool.query('SELECT * FROM loandetail WHERE LoanNo = ?', [personalTamasuk.LoanNo]);
+  const [loanRows] = await db.query('SELECT * FROM loandetail WHERE LoanNo = ?', [personalTamasuk.LoanNo]);
   const loan = loanRows[0] || {};
 
-  const [sakshiRows] = await pool.query('SELECT * FROM sakshidetail WHERE LoanNo = ?', [personalTamasuk.LoanNo]);
+  const [sakshiRows] = await db.query('SELECT * FROM sakshidetail WHERE LoanNo = ?', [personalTamasuk.LoanNo]);
 
-  const [orgRows] = await pool.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
+  const [orgRows] = await db.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
   const enterprise = orgRows[0] || {};
 
-  const [branchRows] = await pool.query('SELECT * FROM branches WHERE code = ?', [personalTamasuk.BranchID || member.BranchID || '']);
+  const [branchRows] = await db.query('SELECT * FROM branches WHERE code = ?', [personalTamasuk.BranchID || member.BranchID || '']);
   const branch = branchRows[0] || {};
 
   let staffs = [];
   if (branch.id) {
-    const [sRows] = await pool.query('SELECT staffno, name, name_eng, post FROM staffs WHERE branch_id = ?', [branch.id]);
+    const [sRows] = await db.query('SELECT staffno, name, name_eng, post FROM staffs WHERE branch_id = ?', [branch.id]);
     staffs = sRows;
   } else {
-    const [sRows] = await pool.query('SELECT staffno, name, name_eng, post FROM staffs');
+    const [sRows] = await db.query('SELECT staffno, name, name_eng, post FROM staffs');
     staffs = sRows;
   }
   const posts = [...new Set(staffs.map((s) => s.post).filter(Boolean))];
@@ -141,7 +139,7 @@ router.get('/', requirePermission('loanpersonaltamasuk.view'), wrap(async (req, 
       FROM loanpersonaltamasuks lpt
       LEFT JOIN memberdetail m ON m.MemberNo COLLATE utf8mb4_general_ci = lpt.MemberNo COLLATE utf8mb4_general_ci
     ${whereClause}`;
-  const [cnt] = await pool.query(countSql, params);
+  const [cnt] = await req.db.query(countSql, params);
   const total = cnt[0]?.total || 0;
 
   const offset = (Math.max(1, parseInt(page, 10)) - 1) * parseInt(limit, 10);
@@ -150,7 +148,7 @@ router.get('/', requirePermission('loanpersonaltamasuk.view'), wrap(async (req, 
     ${whereClause}
     ORDER BY lpt.ApprovedStatus ASC, lpt.id DESC
     LIMIT ? OFFSET ?`;
-  const [rows] = await pool.query(listSql, [...params, parseInt(limit, 10), offset]);
+  const [rows] = await req.db.query(listSql, [...params, parseInt(limit, 10), offset]);
 
   const items = rows.map((r) => withFlags(req.user, r));
 
@@ -177,7 +175,7 @@ router.get('/stats', requirePermission('loanpersonaltamasuk.view'), wrap(async (
   }
 
   const whereClause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-  const [rows] = await pool.query(
+  const [rows] = await req.db.query(
     `SELECT COUNT(*) AS total,
             COALESCE(SUM(COALESCE(ApprovedStatus, 0) = 0), 0) AS pending
        FROM loanpersonaltamasuks
@@ -202,7 +200,7 @@ router.get('/options/members', requirePermission('loanpersonaltamasuk.create'), 
   }
 
   const whereClause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-  const [rows] = await pool.query(
+  const [rows] = await req.db.query(
     `SELECT DISTINCT m.MemberNo, m.FullName, m.BranchID
        FROM memberdetail m
        INNER JOIN loandetail l ON l.MemberNo COLLATE utf8mb4_general_ci = m.MemberNo COLLATE utf8mb4_general_ci
@@ -217,7 +215,7 @@ router.get('/options/members', requirePermission('loanpersonaltamasuk.create'), 
 // ── GET /options/loans/:memberNo  –  Loans for a member ────────────────────
 router.get('/options/loans/:memberNo', requirePermission('loanpersonaltamasuk.create'), wrap(async (req, res) => {
   const { memberNo } = req.params;
-  const [rows] = await pool.query(
+  const [rows] = await req.db.query(
     `SELECT l.LoanNo, l.LoanType, l.LoanPurpose, l.LoanAmount, l.RateOfInterest, l.LoanPeriodYear, l.LoanPeriodMonth, l.LoanKista, l.EntryDate
        FROM loandetail l
       WHERE l.MemberNo = ?
@@ -231,27 +229,27 @@ router.get('/options/loans/:memberNo', requirePermission('loanpersonaltamasuk.cr
 router.get('/context/:memberNo/:loanNo', requirePermission('loanpersonaltamasuk.create'), wrap(async (req, res) => {
   const { memberNo, loanNo } = req.params;
 
-  const [memberRows] = await pool.query('SELECT * FROM memberdetail WHERE MemberNo = ?', [memberNo]);
+  const [memberRows] = await req.db.query('SELECT * FROM memberdetail WHERE MemberNo = ?', [memberNo]);
   const member = memberRows[0] || null;
 
-  const [loanRows] = await pool.query('SELECT * FROM loandetail WHERE LoanNo = ?', [loanNo]);
+  const [loanRows] = await req.db.query('SELECT * FROM loandetail WHERE LoanNo = ?', [loanNo]);
   const loan = loanRows[0] || null;
 
-  const [sakshiRows] = await pool.query('SELECT * FROM sakshidetail WHERE LoanNo = ?', [loanNo]);
+  const [sakshiRows] = await req.db.query('SELECT * FROM sakshidetail WHERE LoanNo = ?', [loanNo]);
 
-  const [orgRows] = await pool.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
+  const [orgRows] = await req.db.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
   const enterprise = orgRows[0] || {};
 
   const branchCode = member?.BranchID || req.user.branch?.code || '';
-  const [branchRows] = await pool.query('SELECT * FROM branches WHERE code = ?', [branchCode]);
+  const [branchRows] = await req.db.query('SELECT * FROM branches WHERE code = ?', [branchCode]);
   const branch = branchRows[0] || {};
 
   let staffs = [];
   if (branch.id) {
-    const [sRows] = await pool.query('SELECT staffno, name, name_eng, post FROM staffs WHERE branch_id = ?', [branch.id]);
+    const [sRows] = await req.db.query('SELECT staffno, name, name_eng, post FROM staffs WHERE branch_id = ?', [branch.id]);
     staffs = sRows;
   } else {
-    const [sRows] = await pool.query('SELECT staffno, name, name_eng, post FROM staffs');
+    const [sRows] = await req.db.query('SELECT staffno, name, name_eng, post FROM staffs');
     staffs = sRows;
   }
 
@@ -275,7 +273,7 @@ router.get('/context/:memberNo/:loanNo', requirePermission('loanpersonaltamasuk.
 
 // ── GET /:id  –  Fetch single record ─────────────────────────────────────────
 router.get('/:id', requirePermission('loanpersonaltamasuk.view'), wrap(async (req, res) => {
-  const data = await getLoanPersonalTamasukData(req.params.id);
+  const data = await getLoanPersonalTamasukData(req.db, req.params.id);
   if (!data) return res.status(404).json({ message: 'व्यक्तिगत तमसुक फेला परेन।' });
 
   if (!inScope(req.user, data.personalTamasuk)) {
@@ -353,10 +351,10 @@ router.post('/', requirePermission('loanpersonaltamasuk.create'), wrap(async (re
   if (!LoanNo) return res.status(400).json({ message: 'ऋण नं. अनिवार्य छ।' });
 
   let branchId = req.user.branch?.code || null;
-  const [mRows] = await pool.query('SELECT BranchID FROM memberdetail WHERE MemberNo = ?', [MemberNo]);
+  const [mRows] = await req.db.query('SELECT BranchID FROM memberdetail WHERE MemberNo = ?', [MemberNo]);
   if (mRows[0]?.BranchID) branchId = mRows[0].BranchID;
 
-  const [result] = await pool.query(
+  const [result] = await req.db.query(
     `INSERT INTO loanpersonaltamasuks (
        MemberNo, LoanNo, EntryDate,
        SahakariAin, JillaSahakariAddress,
@@ -407,9 +405,9 @@ router.post('/', requirePermission('loanpersonaltamasuk.create'), wrap(async (re
   const newId = result.insertId;
 
   try {
-    const approverIds = await usersWithPermission('loanpersonaltamasuk.approve', req.user.id, branchId);
+    const approverIds = await usersWithPermission(req.db, 'loanpersonaltamasuk.approve', req.user.id, branchId);
     if (approverIds.length > 0) {
-      await notify(approverIds, {
+      await notify(req.db, approverIds, {
         type: 'loanpersonaltamasuk.submitted',
         title: 'नयाँ व्यक्तिगत तमसुक प्रमाणीकरणका लागि पेश भयो',
         body: `सदस्य नं. ${MemberNo} (ऋण नं. ${LoanNo}) को व्यक्तिगत तमसुक पेश गरिएको छ।`,
@@ -428,7 +426,7 @@ router.post('/', requirePermission('loanpersonaltamasuk.create'), wrap(async (re
 
 // ── PUT /:id  –  Update record ───────────────────────────────────────────────
 router.put('/:id', requirePermission('loanpersonaltamasuk.edit'), wrap(async (req, res) => {
-  const [existing] = await pool.query('SELECT * FROM loanpersonaltamasuks WHERE id = ?', [req.params.id]);
+  const [existing] = await req.db.query('SELECT * FROM loanpersonaltamasuks WHERE id = ?', [req.params.id]);
   if (!existing[0]) return res.status(404).json({ message: 'व्यक्तिगत तमसुक फेला परेन।' });
 
   if (!inScope(req.user, existing[0])) {
@@ -496,7 +494,7 @@ router.put('/:id', requirePermission('loanpersonaltamasuk.edit'), wrap(async (re
     Remarks,
   } = req.body;
 
-  await pool.query(
+  await req.db.query(
     `UPDATE loanpersonaltamasuks
         SET MemberNo = ?, LoanNo = ?, EntryDate = ?,
             SahakariAin = ?, JillaSahakariAddress = ?,
@@ -575,7 +573,7 @@ router.put('/:id', requirePermission('loanpersonaltamasuk.edit'), wrap(async (re
 
 // ── POST /:id/approve  –  Approve record ─────────────────────────────────────
 router.post('/:id/approve', requirePermission('loanpersonaltamasuk.approve'), wrap(async (req, res) => {
-  const [existing] = await pool.query('SELECT * FROM loanpersonaltamasuks WHERE id = ?', [req.params.id]);
+  const [existing] = await req.db.query('SELECT * FROM loanpersonaltamasuks WHERE id = ?', [req.params.id]);
   if (!existing[0]) return res.status(404).json({ message: 'व्यक्तिगत तमसुक फेला परेन।' });
 
   if (!inScope(req.user, existing[0])) {
@@ -584,7 +582,7 @@ router.post('/:id/approve', requirePermission('loanpersonaltamasuk.approve'), wr
 
   const approverName = req.user.nepaliName || req.user.name || req.user.email;
 
-  await pool.query(
+  await req.db.query(
     `UPDATE loanpersonaltamasuks
         SET ApprovedStatus = 1,
             ApprovedBy = ?,
@@ -595,7 +593,7 @@ router.post('/:id/approve', requirePermission('loanpersonaltamasuk.approve'), wr
 
   if (existing[0].CreatedBy) {
     try {
-      await notify([existing[0].CreatedBy], {
+      await notify(req.db, [existing[0].CreatedBy], {
         type: 'loanpersonaltamasuk.approved',
         title: 'व्यक्तिगत तमसुक प्रमाणित भयो',
         body: `सदस्य नं. ${existing[0].MemberNo} (ऋण नं. ${existing[0].LoanNo}) को व्यक्तिगत तमसुक ${approverName} द्वारा प्रमाणित गरिएको छ।`,
@@ -616,14 +614,14 @@ router.post('/:id/approve', requirePermission('loanpersonaltamasuk.approve'), wr
 
 // ── DELETE /:id  –  Delete record ───────────────────────────────────────────
 router.delete('/:id', requirePermission('loanpersonaltamasuk.delete'), wrap(async (req, res) => {
-  const [existing] = await pool.query('SELECT * FROM loanpersonaltamasuks WHERE id = ?', [req.params.id]);
+  const [existing] = await req.db.query('SELECT * FROM loanpersonaltamasuks WHERE id = ?', [req.params.id]);
   if (!existing[0]) return res.status(404).json({ message: 'व्यक्तिगत तमसुक फेला परेन।' });
 
   if (!inScope(req.user, existing[0])) {
     return res.status(403).json({ message: 'तपाईंलाई यो शाखाको विवरण मेटाउने अधिकार छैन।' });
   }
 
-  await pool.query('DELETE FROM loanpersonaltamasuks WHERE id = ?', [req.params.id]);
+  await req.db.query('DELETE FROM loanpersonaltamasuks WHERE id = ?', [req.params.id]);
   res.json({ message: 'व्यक्तिगत तमसुक सफलतापूर्वक मेटाइयो।' });
 }));
 

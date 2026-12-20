@@ -14,13 +14,11 @@
  */
 
 import { Router } from 'express';
-import { pool } from '../db.js';
-import { authenticate, canAccessAllBranches, requirePermission } from '../middleware/auth.js';
+import { canAccessAllBranches, requirePermission } from '../middleware/authTenant.js';
 import { wrap } from '../utils/asyncHandler.js';
 import { notify, usersWithPermission } from '../utils/notify.js';
 
 const router = Router();
-router.use(authenticate);
 
 // ── SQL fragments ────────────────────────────────────────────────────────────
 
@@ -53,8 +51,8 @@ const withFlags = (user, loan) => ({
  * Fetch the full detail of a single loan (no dhito / sakshi arrays).
  * Returns undefined when not found.
  */
-async function getLoan(loanNo) {
-  const [rows] = await pool.query(`${DETAIL_SELECT} WHERE l.LoanNo = ?`, [loanNo]);
+async function getLoan(db, loanNo) {
+  const [rows] = await db.query(`${DETAIL_SELECT} WHERE l.LoanNo = ?`, [loanNo]);
   return rows[0];
 }
 
@@ -62,8 +60,8 @@ async function getLoan(loanNo) {
  * Generate the next LoanNo for a given branch code.
  * Format: {BranchCode}{6-digit-zero-padded-sequence}  e.g. BKT000001
  */
-async function nextLoanNo(branchCode) {
-  const [[{ last }]] = await pool.query(
+async function nextLoanNo(db, branchCode) {
+  const [[{ last }]] = await db.query(
     `SELECT COALESCE(MAX(CAST(SUBSTRING(LoanNo, ?) AS UNSIGNED)), 0) AS last
        FROM loandetail WHERE BranchID = ? AND LoanNo LIKE ?`,
     [branchCode.length + 1, branchCode, `${branchCode}%`]
@@ -89,7 +87,7 @@ router.get('/', requirePermission('loan.view'), wrap(async (req, res) => {
     where.push('(l.ApprovedStatus = 0 OR l.ApprovedStatus IS NULL)');
   }
 
-  const [rows] = await pool.query(
+  const [rows] = await req.db.query(
     `${LIST_SELECT} ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
      ORDER BY l.ApprovedStatus ASC, l.EntryDate DESC`,
     params
@@ -104,7 +102,7 @@ router.get('/stats', wrap(async (req, res) => {
 
   // 1. loandetail pending
   const lWhere = branchFilter ? 'WHERE BranchID = ?' : '';
-  const [[lRow]] = await pool.query(
+  const [[lRow]] = await req.db.query(
     `SELECT COUNT(*) AS total,
             COALESCE(SUM(COALESCE(ApprovedStatus, 0) = 0), 0) AS pending
        FROM loandetail ${lWhere}`,
@@ -113,7 +111,7 @@ router.get('/stats', wrap(async (req, res) => {
 
   // 2. loanrequests pending
   const rWhere = branchFilter ? 'WHERE BranchID = ?' : '';
-  const [[rRow]] = await pool.query(
+  const [[rRow]] = await req.db.query(
     `SELECT COUNT(*) AS total,
             COALESCE(SUM(COALESCE(ApprovedStatus, 0) = 0), 0) AS pending
        FROM loanrequests ${rWhere}`,
@@ -122,7 +120,7 @@ router.get('/stats', wrap(async (req, res) => {
 
   // 3. loanapplications pending
   const aWhere = branchFilter ? 'WHERE BranchID = ?' : '';
-  const [[aRow]] = await pool.query(
+  const [[aRow]] = await req.db.query(
     `SELECT COUNT(*) AS total,
             COALESCE(SUM(COALESCE(ApprovedStatus, 0) = 0), 0) AS pending
        FROM loanapplications ${aWhere}`,
@@ -131,7 +129,7 @@ router.get('/stats', wrap(async (req, res) => {
 
   // 4. loanrules pending
   const ruleWhere = branchFilter ? 'WHERE BranchID = ?' : '';
-  const [[ruleRow]] = await pool.query(
+  const [[ruleRow]] = await req.db.query(
     `SELECT COUNT(*) AS total,
             COALESCE(SUM(COALESCE(ApprovedStatus, 0) = 0), 0) AS pending
        FROM loanrules ${ruleWhere}`,
@@ -140,7 +138,7 @@ router.get('/stats', wrap(async (req, res) => {
 
   // 5. loanpratigyas pending
   const pratigyaWhere = branchFilter ? 'WHERE BranchID = ?' : '';
-  const [[pratigyaRow]] = await pool.query(
+  const [[pratigyaRow]] = await req.db.query(
     `SELECT COUNT(*) AS total,
             COALESCE(SUM(COALESCE(ApprovedStatus, 0) = 0), 0) AS pending
        FROM loanpratigyas ${pratigyaWhere}`,
@@ -149,7 +147,7 @@ router.get('/stats', wrap(async (req, res) => {
 
   // 6. loanmanjurinaamas pending
   const manjurinaamaWhere = branchFilter ? 'WHERE BranchID = ?' : '';
-  const [[manjurinaamaRow]] = await pool.query(
+  const [[manjurinaamaRow]] = await req.db.query(
     `SELECT COUNT(*) AS total,
             COALESCE(SUM(COALESCE(ApprovedStatus, 0) = 0), 0) AS pending
        FROM loanmanjurinaamas ${manjurinaamaWhere}`,
@@ -158,7 +156,7 @@ router.get('/stats', wrap(async (req, res) => {
 
   // 7. loanpariwarikswikritis pending
   const swikritiWhere = branchFilter ? 'WHERE BranchID = ?' : '';
-  const [[swikritiRow]] = await pool.query(
+  const [[swikritiRow]] = await req.db.query(
     `SELECT COUNT(*) AS total,
             COALESCE(SUM(COALESCE(ApprovedStatus, 0) = 0), 0) AS pending
        FROM loanpariwarikswikritis ${swikritiWhere}`,
@@ -167,7 +165,7 @@ router.get('/stats', wrap(async (req, res) => {
 
   // 8. loanbektigatjamanis pending
   const jamaniWhere = branchFilter ? 'WHERE BranchID = ?' : '';
-  const [[jamaniRow]] = await pool.query(
+  const [[jamaniRow]] = await req.db.query(
     `SELECT COUNT(*) AS total,
             COALESCE(SUM(COALESCE(ApprovedStatus, 0) = 0), 0) AS pending
        FROM loanbektigatjamanis ${jamaniWhere}`,
@@ -176,7 +174,7 @@ router.get('/stats', wrap(async (req, res) => {
 
   // 9. loandhitotamasuks pending
   const dhitoWhere = branchFilter ? 'WHERE BranchID = ?' : '';
-  const [[dhitoRow]] = await pool.query(
+  const [[dhitoRow]] = await req.db.query(
     `SELECT COUNT(*) AS total,
             COALESCE(SUM(COALESCE(ApprovedStatus, 0) = 0), 0) AS pending
        FROM loandhitotamasuks ${dhitoWhere}`,
@@ -185,7 +183,7 @@ router.get('/stats', wrap(async (req, res) => {
 
   // 10. loanpurposeofloans pending
   const purposeWhere = branchFilter ? 'WHERE BranchID = ?' : '';
-  const [[purposeRow]] = await pool.query(
+  const [[purposeRow]] = await req.db.query(
     `SELECT COUNT(*) AS total,
             COALESCE(SUM(COALESCE(ApprovedStatus, 0) = 0), 0) AS pending
        FROM loanpurposeofloans ${purposeWhere}`,
@@ -194,7 +192,7 @@ router.get('/stats', wrap(async (req, res) => {
 
   // 11. loanmalpotapplications pending
   const malpotWhere = branchFilter ? 'WHERE BranchID = ?' : '';
-  const [[malpotRow]] = await pool.query(
+  const [[malpotRow]] = await req.db.query(
     `SELECT COUNT(*) AS total,
             COALESCE(SUM(COALESCE(ApprovedStatus, 0) = 0), 0) AS pending
        FROM loanmalpotapplications ${malpotWhere}`,
@@ -203,7 +201,7 @@ router.get('/stats', wrap(async (req, res) => {
 
   // 12. loannaapisakhaapplications pending
   const naapiWhere = branchFilter ? 'WHERE BranchID = ?' : '';
-  const [[naapiRow]] = await pool.query(
+  const [[naapiRow]] = await req.db.query(
     `SELECT COUNT(*) AS total,
             COALESCE(SUM(COALESCE(ApprovedStatus, 0) = 0), 0) AS pending
        FROM loannaapisakhaapplications ${naapiWhere}`,
@@ -214,7 +212,7 @@ router.get('/stats', wrap(async (req, res) => {
   let personalTamasukRow = { total: 0, pending: 0 };
   try {
     const ptWhere = branchFilter ? 'WHERE BranchID = ?' : '';
-    const [[ptRes]] = await pool.query(
+    const [[ptRes]] = await req.db.query(
       `SELECT COUNT(*) AS total,
               COALESCE(SUM(COALESCE(ApprovedStatus, 0) = 0), 0) AS pending
          FROM loanpersonaltamasuks ${ptWhere}`,
@@ -227,7 +225,7 @@ router.get('/stats', wrap(async (req, res) => {
   let analysis5cRow = { total: 0, pending: 0 };
   try {
     const a5cWhere = branchFilter ? 'WHERE BranchID = ?' : '';
-    const [[a5cRes]] = await pool.query(
+    const [[a5cRes]] = await req.db.query(
       `SELECT COUNT(*) AS total,
               COALESCE(SUM(COALESCE(ApprovedStatus, 0) = 0), 0) AS pending
          FROM loananalysis5c ${a5cWhere}`,
@@ -303,7 +301,7 @@ router.get('/dashboard-summary', wrap(async (req, res) => {
   const branchParams = allBranches ? [] : [branchCode];
   for (const tbl of approvalTables) {
     try {
-      const [[row]] = await pool.query(
+      const [[row]] = await req.db.query(
         `SELECT COALESCE(SUM(COALESCE(ApprovedStatus, 0) = 0), 0) AS pending,
                 COALESCE(SUM(ApprovedStatus = 1), 0) AS approved
            FROM ${tbl} ${whereBranch}`,
@@ -315,7 +313,7 @@ router.get('/dashboard-summary', wrap(async (req, res) => {
   }
 
   // 2. Count members (total, pending, approved)
-  const [[memberStats]] = await pool.query(
+  const [[memberStats]] = await req.db.query(
     `SELECT COUNT(*) AS total,
             COALESCE(SUM(COALESCE(ApprovedStatus, 0) = 0), 0) AS pending,
             COALESCE(SUM(ApprovedStatus = 1), 0) AS approved
@@ -338,7 +336,7 @@ router.get('/dashboard-summary', wrap(async (req, res) => {
     docParams.push(req.user.id);
   }
   const docWhereClause = docWhere.length ? `WHERE ${docWhere.join(' AND ')}` : '';
-  const [[docStats]] = await pool.query(
+  const [[docStats]] = await req.db.query(
     `SELECT COALESCE(SUM(d.status = 'PENDING'), 0) AS pending,
             COALESCE(SUM(d.status = 'APPROVED'), 0) AS approved,
             COALESCE(SUM(d.status = 'REJECTED'), 0) AS rejected
@@ -350,13 +348,13 @@ router.get('/dashboard-summary', wrap(async (req, res) => {
   const rejected = Number(docStats?.rejected || 0);
 
   // 4. Total loans + recent registered loans
-  const [[loanCountRow]] = await pool.query(
+  const [[loanCountRow]] = await req.db.query(
     `SELECT COUNT(*) AS total FROM loandetail ${whereBranch}`,
     branchParams
   );
   const totalLoans = Number(loanCountRow?.total || 0);
 
-  const [recentLoans] = await pool.query(
+  const [recentLoans] = await req.db.query(
     `SELECT l.LoanNo, l.MemberNo, l.MemberName, l.LoanType, l.LoanAmount,
             l.EntryDate, l.ApprovedStatus, l.BranchID, b.name AS branch_name
        FROM loandetail l
@@ -368,7 +366,7 @@ router.get('/dashboard-summary', wrap(async (req, res) => {
   );
 
   // 5. Recent registered members
-  const [recentMembers] = await pool.query(
+  const [recentMembers] = await req.db.query(
     `SELECT m.MemberNo, m.FullName, m.FullNameEng, m.MobileNo,
             m.MUNVDC, m.District, m.EntryDate, m.ApprovedStatus,
             m.BranchID, b.name AS branch_name
@@ -394,15 +392,15 @@ router.get('/dashboard-summary', wrap(async (req, res) => {
 // ── GET /:loanNo  –  full detail ──────────────────────────────────────────────
 
 router.get('/:loanNo', requirePermission('loan.view'), wrap(async (req, res) => {
-  const loan = await getLoan(req.params.loanNo);
+  const loan = await getLoan(req.db, req.params.loanNo);
   if (!loan || !inScope(req.user, loan)) {
     return res.status(404).json({ message: 'Loan not found' });
   }
 
   // Fetch related records in parallel
   const [[dhitoRows], [sakshiRows]] = await Promise.all([
-    pool.query('SELECT * FROM dhitojamanidetail WHERE LoanNo = ?', [loan.LoanNo]),
-    pool.query('SELECT * FROM sakshidetail       WHERE LoanNo = ?', [loan.LoanNo]),
+    req.db.query('SELECT * FROM dhitojamanidetail WHERE LoanNo = ?', [loan.LoanNo]),
+    req.db.query('SELECT * FROM sakshidetail       WHERE LoanNo = ?', [loan.LoanNo]),
   ]);
 
   res.json({
@@ -422,7 +420,7 @@ router.post('/', requirePermission('loan.create'), wrap(async (req, res) => {
   // Resolve branch: branch-scoped users use their own branch; all-access users may pass branch_id
   let branch = req.user.branch;
   if (canAccessAllBranches(req.user) && body.branch_id) {
-    const [rows] = await pool.query(
+    const [rows] = await req.db.query(
       'SELECT id, code, name FROM branches WHERE id = ? AND is_active = 1',
       [Number(body.branch_id)]
     );
@@ -430,14 +428,14 @@ router.post('/', requirePermission('loan.create'), wrap(async (req, res) => {
     branch = rows[0];
   }
 
-  const conn = await pool.getConnection();
+  const conn = await req.db.getConnection();
   try {
     await conn.beginTransaction();
 
     // Auto-generate LoanNo (retry up to 3 times in case of a race duplicate)
     let loanNo = null;
     for (let attempt = 0; attempt < 3 && !loanNo; attempt++) {
-      const candidate = await nextLoanNo(branch.code);
+      const candidate = await nextLoanNo(req.db, branch.code);
       try {
         await conn.query(
           `INSERT INTO loandetail
@@ -567,13 +565,13 @@ router.post('/', requirePermission('loan.create'), wrap(async (req, res) => {
     }
 
     await conn.commit();
-    const loan = await getLoan(loanNo);
+    const loan = await getLoan(req.db, loanNo);
 
     // Notify approvers
     try {
-      const approverIds = await usersWithPermission('loan.approve', req.user.id, branch.code);
+      const approverIds = await usersWithPermission(req.db, 'loan.approve', req.user.id, branch.code);
       if (approverIds.length > 0) {
-        await notify(approverIds, {
+        await notify(req.db, approverIds, {
           type: 'loan.submitted',
           title: 'नयाँ ऋण विवरण प्रमाणीकरणका लागि पेश भयो',
           body: `सदस्य नं. ${body.MemberNo} (ऋण नं. ${loanNo}) को ऋण विवरण पेश गरिएको छ।`,
@@ -596,7 +594,7 @@ router.post('/', requirePermission('loan.create'), wrap(async (req, res) => {
 // ── PUT /:loanNo  –  update ───────────────────────────────────────────────────
 
 router.put('/:loanNo', requirePermission('loan.edit'), wrap(async (req, res) => {
-  const loan = await getLoan(req.params.loanNo);
+  const loan = await getLoan(req.db, req.params.loanNo);
   if (!loan || !inScope(req.user, loan)) {
     return res.status(404).json({ message: 'Loan not found' });
   }
@@ -605,7 +603,7 @@ router.put('/:loanNo', requirePermission('loan.edit'), wrap(async (req, res) => 
   }
 
   const body = req.body || {};
-  const conn = await pool.getConnection();
+  const conn = await req.db.getConnection();
   try {
     await conn.beginTransaction();
 
@@ -716,7 +714,7 @@ router.put('/:loanNo', requirePermission('loan.edit'), wrap(async (req, res) => 
     }
 
     await conn.commit();
-    const updated = await getLoan(loan.LoanNo);
+    const updated = await getLoan(req.db, loan.LoanNo);
     res.json({ loan: withFlags(req.user, updated) });
   } catch (err) {
     await conn.rollback();
@@ -729,7 +727,7 @@ router.put('/:loanNo', requirePermission('loan.edit'), wrap(async (req, res) => 
 // ── POST /:loanNo/approve ─────────────────────────────────────────────────────
 
 router.post('/:loanNo/approve', requirePermission('loan.approve'), wrap(async (req, res) => {
-  const loan = await getLoan(req.params.loanNo);
+  const loan = await getLoan(req.db, req.params.loanNo);
   if (!loan || !inScope(req.user, loan)) {
     return res.status(404).json({ message: 'Loan not found' });
   }
@@ -738,7 +736,7 @@ router.post('/:loanNo/approve', requirePermission('loan.approve'), wrap(async (r
   }
 
   const approverName = req.user.nepaliName || req.user.name;
-  await pool.query(
+  await req.db.query(
     'UPDATE loandetail SET ApprovedStatus = 1, ApprovedBy = ? WHERE LoanNo = ?',
     [approverName, loan.LoanNo]
   );
@@ -746,7 +744,7 @@ router.post('/:loanNo/approve', requirePermission('loan.approve'), wrap(async (r
   // Notify creator
   if (loan.CreatedBy) {
     try {
-      await notify([loan.CreatedBy], {
+      await notify(req.db, [loan.CreatedBy], {
         type: 'loan.approved',
         title: 'ऋण विवरण प्रमाणित भयो',
         body: `सदस्य नं. ${loan.MemberNo} (ऋण नं. ${loan.LoanNo}) को ऋण विवरण ${approverName} द्वारा प्रमाणित गरिएको छ।`,
@@ -757,19 +755,19 @@ router.post('/:loanNo/approve', requirePermission('loan.approve'), wrap(async (r
     }
   }
 
-  const updated = await getLoan(loan.LoanNo);
+  const updated = await getLoan(req.db, loan.LoanNo);
   res.json({ loan: withFlags(req.user, updated) });
 }));
 
 // ── DELETE /:loanNo ───────────────────────────────────────────────────────────
 
 router.delete('/:loanNo', requirePermission('loan.delete'), wrap(async (req, res) => {
-  const loan = await getLoan(req.params.loanNo);
+  const loan = await getLoan(req.db, req.params.loanNo);
   if (!loan || !inScope(req.user, loan)) {
     return res.status(404).json({ message: 'Loan not found' });
   }
 
-  const conn = await pool.getConnection();
+  const conn = await req.db.getConnection();
   try {
     await conn.beginTransaction();
     await conn.query('DELETE FROM dhitojamanidetail WHERE LoanNo = ?', [loan.LoanNo]);

@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { pool } from '../db.js';
-import { authenticate, requirePermission } from '../middleware/auth.js';
+import { requirePermission } from '../middleware/authTenant.js';
 import { wrap } from '../utils/asyncHandler.js';
 import { imageType, saveImage, removeImage } from '../utils/uploads.js';
 
@@ -25,15 +24,14 @@ function handleUpload(req, res, next) {
 }
 
 // GET /api/organization - Fetch current organization details
-router.get('/', authenticate, wrap(async (_req, res) => {
-    const [rows] = await pool.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
+router.get('/', wrap(async (req, res) => {
+    const [rows] = await req.db.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
     res.json({ organization: rows[0] || null });
 }));
 
 // POST /api/organization - Add for first time or update existing details
 router.post(
     '/',
-    authenticate,
     requirePermission('user.manage'),
     handleUpload,
     wrap(async (req, res) => {
@@ -57,7 +55,7 @@ router.post(
         }
 
         // Check existing record
-        const [existing] = await pool.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
+        const [existing] = await req.db.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
         const current = existing[0] || null;
 
         let logoFilename = current ? current.logo : null;
@@ -68,12 +66,12 @@ router.post(
                 return res.status(422).json({ message: 'Only JPG and PNG images are supported for logo' });
             }
             if (current?.logo) {
-                await removeImage('logo', current.logo);
+                await removeImage(req.clientId, 'logo', current.logo);
             }
-            logoFilename = await saveImage('logo', 'org-logo', req.file.buffer);
+            logoFilename = await saveImage(req.clientId, 'logo', 'org-logo', req.file.buffer);
         } else if (remove_logo === 'true' || remove_logo === true) {
             if (current?.logo) {
-                await removeImage('logo', current.logo);
+                await removeImage(req.clientId, 'logo', current.logo);
             }
             logoFilename = null;
         }
@@ -97,7 +95,7 @@ router.post(
 
         if (current) {
             // Update
-            await pool.query(
+            await req.db.query(
                 `UPDATE organization_details SET
            companyname = ?, province = ?, district = ?, munvdc = ?, wardno = ?,
            tole = ?, contactno = ?, panno = ?, registerno = ?, registrationdate = ?, logo = ?, email = ?
@@ -106,7 +104,7 @@ router.post(
             );
         } else {
             // Insert first time
-            await pool.query(
+            await req.db.query(
                 `INSERT INTO organization_details
            (companyname, province, district, munvdc, wardno, tole, contactno, panno, registerno, registrationdate, logo, email)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -114,7 +112,7 @@ router.post(
             );
         }
 
-        const [updated] = await pool.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
+        const [updated] = await req.db.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
         res.json({
             ok: true,
             message: current ? 'Organization details updated successfully' : 'Organization details created successfully',

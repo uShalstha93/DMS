@@ -1,11 +1,9 @@
 import { Router } from 'express';
-import { pool } from '../db.js';
-import { authenticate, canAccessAllBranches, requirePermission } from '../middleware/auth.js';
+import { canAccessAllBranches, requirePermission } from '../middleware/authTenant.js';
 import { wrap } from '../utils/asyncHandler.js';
 import { notify, usersWithPermission } from '../utils/notify.js';
 
 const router = Router();
-router.use(authenticate);
 
 // SQL to fetch loan bektigat jamani list with member and loan info
 const LIST_SELECT = `
@@ -31,8 +29,8 @@ const withFlags = (user, item) => ({
 });
 
 // Helper: full composite detail needed for view/print
-async function getLoanBektigatJamaniData(id) {
-  const [rows] = await pool.query(
+async function getLoanBektigatJamaniData(db, id) {
+  const [rows] = await db.query(
     `SELECT lbj.*, b.name AS branch_name, b.id AS branch_table_id
        FROM loanbektigatjamanis lbj
        LEFT JOIN branches b ON b.code COLLATE utf8mb4_general_ci = lbj.BranchID COLLATE utf8mb4_general_ci
@@ -43,32 +41,32 @@ async function getLoanBektigatJamaniData(id) {
   const bektigatJamani = rows[0];
 
   // Fetch Member Detail
-  const [memberRows] = await pool.query('SELECT * FROM memberdetail WHERE MemberNo = ?', [bektigatJamani.MemberNo]);
+  const [memberRows] = await db.query('SELECT * FROM memberdetail WHERE MemberNo = ?', [bektigatJamani.MemberNo]);
   const member = memberRows[0] || {};
 
   // Fetch Loan Detail
-  const [loanRows] = await pool.query('SELECT * FROM loandetail WHERE LoanNo = ?', [bektigatJamani.LoanNo]);
+  const [loanRows] = await db.query('SELECT * FROM loandetail WHERE LoanNo = ?', [bektigatJamani.LoanNo]);
   const loan = loanRows[0] || {};
 
   // Dhito / Sakshi records from loandetail
-  const [dhitoRows] = await pool.query('SELECT * FROM dhitojamanidetail WHERE LoanNo = ?', [bektigatJamani.LoanNo]);
-  const [sakshiRows] = await pool.query('SELECT * FROM sakshidetail WHERE LoanNo = ?', [bektigatJamani.LoanNo]);
+  const [dhitoRows] = await db.query('SELECT * FROM dhitojamanidetail WHERE LoanNo = ?', [bektigatJamani.LoanNo]);
+  const [sakshiRows] = await db.query('SELECT * FROM sakshidetail WHERE LoanNo = ?', [bektigatJamani.LoanNo]);
 
   // Enterprise details
-  const [orgRows] = await pool.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
+  const [orgRows] = await db.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
   const enterprise = orgRows[0] || {};
 
   // Branch
-  const [branchRows] = await pool.query('SELECT * FROM branches WHERE code = ?', [bektigatJamani.BranchID || member.BranchID || '']);
+  const [branchRows] = await db.query('SELECT * FROM branches WHERE code = ?', [bektigatJamani.BranchID || member.BranchID || '']);
   const branch = branchRows[0] || {};
 
   // Staffs
   let staffs = [];
   if (branch.id) {
-    const [sRows] = await pool.query('SELECT staffno, name, name_eng, post FROM staffs WHERE branch_id = ?', [branch.id]);
+    const [sRows] = await db.query('SELECT staffno, name, name_eng, post FROM staffs WHERE branch_id = ?', [branch.id]);
     staffs = sRows;
   } else {
-    const [sRows] = await pool.query('SELECT staffno, name, name_eng, post FROM staffs');
+    const [sRows] = await db.query('SELECT staffno, name, name_eng, post FROM staffs');
     staffs = sRows;
   }
 
@@ -107,7 +105,7 @@ router.get('/', requirePermission('loanbektigatjamani.view'), wrap(async (req, r
     params.push(req.query.member);
   }
 
-  const [rows] = await pool.query(
+  const [rows] = await req.db.query(
     `${LIST_SELECT} ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
      ORDER BY lbj.ApprovedStatus ASC, lbj.id DESC`,
     params
@@ -128,7 +126,7 @@ router.get('/stats', requirePermission('loanbektigatjamani.view'), wrap(async (r
   }
 
   const branchClause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-  const [rows] = await pool.query(
+  const [rows] = await req.db.query(
     `SELECT
        COUNT(*) AS total,
        SUM(CASE WHEN ApprovedStatus = 0 OR ApprovedStatus IS NULL THEN 1 ELSE 0 END) AS pending,
@@ -155,7 +153,7 @@ router.get('/options/members', requirePermission('loanbektigatjamani.create'), w
   }
 
   const whereClause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-  const [rows] = await pool.query(
+  const [rows] = await req.db.query(
     `SELECT DISTINCT m.MemberNo, m.FullName, m.BranchID
        FROM memberdetail m
        INNER JOIN loandetail l ON l.MemberNo COLLATE utf8mb4_general_ci = m.MemberNo COLLATE utf8mb4_general_ci
@@ -170,10 +168,10 @@ router.get('/options/members', requirePermission('loanbektigatjamani.create'), w
 // ── GET /options/loans/:memberNo  –  Loans for a member ────────────────────
 router.get('/options/loans/:memberNo', requirePermission('loanbektigatjamani.create'), wrap(async (req, res) => {
   const { memberNo } = req.params;
-  const [memberRows] = await pool.query('SELECT * FROM memberdetail WHERE MemberNo = ?', [memberNo]);
+  const [memberRows] = await req.db.query('SELECT * FROM memberdetail WHERE MemberNo = ?', [memberNo]);
   const member = memberRows[0] || null;
 
-  const [rows] = await pool.query(
+  const [rows] = await req.db.query(
     `SELECT l.*
        FROM loandetail l
       WHERE l.MemberNo = ?
@@ -187,31 +185,31 @@ router.get('/options/loans/:memberNo', requirePermission('loanbektigatjamani.cre
 router.get('/context/:memberNo/:loanNo', requirePermission('loanbektigatjamani.create'), wrap(async (req, res) => {
   const { memberNo, loanNo } = req.params;
 
-  const [memberRows] = await pool.query('SELECT * FROM memberdetail WHERE MemberNo = ?', [memberNo]);
+  const [memberRows] = await req.db.query('SELECT * FROM memberdetail WHERE MemberNo = ?', [memberNo]);
   const member = memberRows[0] || null;
 
-  const [loanRows] = await pool.query('SELECT * FROM loandetail WHERE LoanNo = ?', [loanNo]);
+  const [loanRows] = await req.db.query('SELECT * FROM loandetail WHERE LoanNo = ?', [loanNo]);
   const loan = loanRows[0] || null;
 
   // Existing dhitos and sakshis
-  const [dhitoRows] = await pool.query('SELECT * FROM dhitojamanidetail WHERE LoanNo = ?', [loanNo]);
-  const [sakshiRows] = await pool.query('SELECT * FROM sakshidetail WHERE LoanNo = ?', [loanNo]);
+  const [dhitoRows] = await req.db.query('SELECT * FROM dhitojamanidetail WHERE LoanNo = ?', [loanNo]);
+  const [sakshiRows] = await req.db.query('SELECT * FROM sakshidetail WHERE LoanNo = ?', [loanNo]);
 
   // Enterprise details
-  const [orgRows] = await pool.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
+  const [orgRows] = await req.db.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
   const enterprise = orgRows[0] || {};
 
   // Branch & staff
   const branchCode = member?.BranchID || req.user.branch?.code || '';
-  const [branchRows] = await pool.query('SELECT * FROM branches WHERE code = ?', [branchCode]);
+  const [branchRows] = await req.db.query('SELECT * FROM branches WHERE code = ?', [branchCode]);
   const branch = branchRows[0] || {};
 
   let staffs = [];
   if (branch.id) {
-    const [sRows] = await pool.query('SELECT staffno, name, name_eng, post FROM staffs WHERE branch_id = ?', [branch.id]);
+    const [sRows] = await req.db.query('SELECT staffno, name, name_eng, post FROM staffs WHERE branch_id = ?', [branch.id]);
     staffs = sRows;
   } else {
-    const [sRows] = await pool.query('SELECT staffno, name, name_eng, post FROM staffs');
+    const [sRows] = await req.db.query('SELECT staffno, name, name_eng, post FROM staffs');
     staffs = sRows;
   }
 
@@ -235,7 +233,7 @@ router.get('/context/:memberNo/:loanNo', requirePermission('loanbektigatjamani.c
 
 // ── GET /:id  –  Fetch single record ─────────────────────────────────────────
 router.get('/:id', requirePermission('loanbektigatjamani.view'), wrap(async (req, res) => {
-  const data = await getLoanBektigatJamaniData(req.params.id);
+  const data = await getLoanBektigatJamaniData(req.db, req.params.id);
   if (!data) return res.status(404).json({ message: 'व्यक्तिगत जमानी तमसुक फेला परेन।' });
 
   if (!inScope(req.user, data.bektigatJamani)) {
@@ -328,10 +326,10 @@ router.post('/', requirePermission('loanbektigatjamani.create'), wrap(async (req
 
   // Resolve BranchID
   let branchId = req.user.branch?.code || null;
-  const [mRows] = await pool.query('SELECT BranchID FROM memberdetail WHERE MemberNo = ?', [MemberNo]);
+  const [mRows] = await req.db.query('SELECT BranchID FROM memberdetail WHERE MemberNo = ?', [MemberNo]);
   if (mRows[0]?.BranchID) branchId = mRows[0].BranchID;
 
-  const [result] = await pool.query(
+  const [result] = await req.db.query(
     `INSERT INTO loanbektigatjamanis (
        MemberNo, LoanNo, EntryDate,
        BorrowerName, BorrowerGrandfatherName, BorrowerFatherName, BorrowerSpouseName,
@@ -377,9 +375,9 @@ router.post('/', requirePermission('loanbektigatjamani.create'), wrap(async (req
 
   // Notify approvers
   try {
-    const approverIds = await usersWithPermission('loanbektigatjamani.approve', req.user.id, branchId);
+    const approverIds = await usersWithPermission(req.db, 'loanbektigatjamani.approve', req.user.id, branchId);
     if (approverIds.length > 0) {
-      await notify(approverIds, {
+      await notify(req.db, approverIds, {
         type: 'loanbektigatjamani.submitted',
         title: 'नयाँ व्यक्तिगत जमानी तमसुक स्वीकृतिका लागि प्राप्त',
         body: `सदस्य नं. ${MemberNo} (ऋण नं. ${LoanNo}) को व्यक्तिगत जमानी तमसुक प्रमाणीकरणका लागि पेश गरिएको छ।`,
@@ -398,7 +396,7 @@ router.post('/', requirePermission('loanbektigatjamani.create'), wrap(async (req
 
 // ── PUT /:id  –  Update record ───────────────────────────────────────────────
 router.put('/:id', requirePermission('loanbektigatjamani.edit'), wrap(async (req, res) => {
-  const [existing] = await pool.query('SELECT * FROM loanbektigatjamanis WHERE id = ?', [req.params.id]);
+  const [existing] = await req.db.query('SELECT * FROM loanbektigatjamanis WHERE id = ?', [req.params.id]);
   if (!existing[0]) return res.status(404).json({ message: 'विवरण फेला परेन।' });
 
   if (!inScope(req.user, existing[0])) {
@@ -479,7 +477,7 @@ router.put('/:id', requirePermission('loanbektigatjamani.edit'), wrap(async (req
     Remarks,
   } = req.body;
 
-  await pool.query(
+  await req.db.query(
     `UPDATE loanbektigatjamanis SET
        MemberNo = ?, LoanNo = ?, EntryDate = ?,
        BorrowerName = ?, BorrowerGrandfatherName = ?, BorrowerFatherName = ?, BorrowerSpouseName = ?,
@@ -516,7 +514,7 @@ router.put('/:id', requirePermission('loanbektigatjamani.edit'), wrap(async (req
 
 // ── POST /:id/approve  –  Approve record ─────────────────────────────────────
 router.post('/:id/approve', requirePermission('loanbektigatjamani.approve'), wrap(async (req, res) => {
-  const [existing] = await pool.query('SELECT * FROM loanbektigatjamanis WHERE id = ?', [req.params.id]);
+  const [existing] = await req.db.query('SELECT * FROM loanbektigatjamanis WHERE id = ?', [req.params.id]);
   if (!existing[0]) return res.status(404).json({ message: 'विवरण फेला परेन।' });
 
   if (!inScope(req.user, existing[0])) {
@@ -525,7 +523,7 @@ router.post('/:id/approve', requirePermission('loanbektigatjamani.approve'), wra
 
   const approverName = req.user.name || req.user.email;
 
-  await pool.query(
+  await req.db.query(
     `UPDATE loanbektigatjamanis
         SET ApprovedStatus = 1,
             ApprovedBy = ?,
@@ -537,7 +535,7 @@ router.post('/:id/approve', requirePermission('loanbektigatjamani.approve'), wra
   // Notify creator if exists
   if (existing[0].CreatedBy) {
     try {
-      await notify([existing[0].CreatedBy], {
+      await notify(req.db, [existing[0].CreatedBy], {
         type: 'loanbektigatjamani.approved',
         title: 'व्यक्तिगत जमानी तमसुक प्रमाणित भयो',
         body: `सदस्य नं. ${existing[0].MemberNo} को व्यक्तिगत जमानी तमसुक ${approverName} द्वारा प्रमाणित गरिएको छ।`,
@@ -558,14 +556,14 @@ router.post('/:id/approve', requirePermission('loanbektigatjamani.approve'), wra
 
 // ── DELETE /:id  –  Delete record ───────────────────────────────────────────
 router.delete('/:id', requirePermission('loanbektigatjamani.delete'), wrap(async (req, res) => {
-  const [existing] = await pool.query('SELECT * FROM loanbektigatjamanis WHERE id = ?', [req.params.id]);
+  const [existing] = await req.db.query('SELECT * FROM loanbektigatjamanis WHERE id = ?', [req.params.id]);
   if (!existing[0]) return res.status(404).json({ message: 'विवरण फेला परेन।' });
 
   if (!inScope(req.user, existing[0])) {
     return res.status(403).json({ message: 'तपाईंलाई यो शाखाको विवरण मेटाउने अधिकार छैन।' });
   }
 
-  await pool.query('DELETE FROM loanbektigatjamanis WHERE id = ?', [req.params.id]);
+  await req.db.query('DELETE FROM loanbektigatjamanis WHERE id = ?', [req.params.id]);
   res.json({ message: 'व्यक्तिगत जमानी तमसुक सफलतापूर्वक मेटाइयो।' });
 }));
 

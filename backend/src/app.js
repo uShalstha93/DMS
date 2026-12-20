@@ -1,6 +1,8 @@
 import express from 'express';
 import cors from 'cors';
 import authRoutes from './routes/auth.js';
+import tenantRoutes from './routes/tenant.js';
+import { authTenant } from './middleware/authTenant.js';
 import documentRoutes from './routes/documents.js';
 import chatRoutes from './routes/chat.js';
 import notificationRoutes from './routes/notifications.js';
@@ -24,38 +26,40 @@ import loanMalpotRoutes from './routes/loanMalpot.js';
 import loanNaapiSakhaRoutes from './routes/loanNaapiSakha.js';
 import loanAnalysis5cRoutes from './routes/loanAnalysis5c.js';
 import organizationRoutes from './routes/organization.js';
-import { UPLOAD_ROOT } from './utils/uploads.js';
+import uploadRoutes from './routes/uploads.js';
 
 const app = express();
 app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
 app.use(express.json());
-app.use('/uploads', express.static(UPLOAD_ROOT)); // member photos and signatures
+// All uploads are served through an authenticated, tenant-scoped route (never public static)
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
+app.use('/api/tenant', tenantRoutes);
 app.use('/api/auth', authRoutes);
-app.use('/api/documents', documentRoutes);
-app.use('/api/chat', chatRoutes);
-app.use('/api/notifications', notificationRoutes);
-app.use('/api/users', userRoutes);
-app.use('/api/branches', branchRoutes);
-app.use('/api/staff', staffRoutes);
-app.use('/api/members', memberRoutes);
-app.use('/api/address', addressRoutes);
-app.use('/api/loans', loanRoutes);
-app.use('/api/loan-requests', loanRequestRoutes);
-app.use('/api/loan-applications', loanApplicationRoutes);
-app.use('/api/loan-rules', loanRulesRoutes);
-app.use('/api/loan-pratigyas', loanPratigyaRoutes);
-app.use('/api/loan-manjurinaamas', loanManjurinaamaRoutes);
-app.use('/api/loan-pariwarik-swikriti', loanPariwarikSwikritiRoutes);
-app.use('/api/loan-bektigat-jamani', loanBektigatJamaniRoutes);
-app.use('/api/loan-dhito-tamasuk', loanDhitoTamasukRoutes);
-app.use('/api/loan-personal-tamasuk', loanPersonalTamasukRoutes);
-app.use('/api/loan-purposes', loanPurposeRoutes);
-app.use('/api/loan-malpot', loanMalpotRoutes);
-app.use('/api/loan-naapi-sakha', loanNaapiSakhaRoutes);
-app.use('/api/loan-analysis-5c', loanAnalysis5cRoutes);
-app.use('/api/organization', organizationRoutes);
+app.use('/api/documents', authTenant, documentRoutes);
+app.use('/api/chat', authTenant, chatRoutes);
+app.use('/api/notifications', authTenant, notificationRoutes);
+app.use('/api/users', authTenant, userRoutes);
+app.use('/api/branches', authTenant, branchRoutes);
+app.use('/api/staff', authTenant, staffRoutes);
+app.use('/api/members', authTenant, memberRoutes);
+app.use('/api/address', authTenant, addressRoutes);
+app.use('/api/loans', authTenant, loanRoutes);
+app.use('/api/loan-requests', authTenant, loanRequestRoutes);
+app.use('/api/loan-applications', authTenant, loanApplicationRoutes);
+app.use('/api/loan-rules', authTenant, loanRulesRoutes);
+app.use('/api/loan-pratigyas', authTenant, loanPratigyaRoutes);
+app.use('/api/loan-manjurinaamas', authTenant, loanManjurinaamaRoutes);
+app.use('/api/loan-pariwarik-swikriti', authTenant, loanPariwarikSwikritiRoutes);
+app.use('/api/loan-bektigat-jamani', authTenant, loanBektigatJamaniRoutes);
+app.use('/api/loan-dhito-tamasuk', authTenant, loanDhitoTamasukRoutes);
+app.use('/api/loan-personal-tamasuk', authTenant, loanPersonalTamasukRoutes);
+app.use('/api/loan-purposes', authTenant, loanPurposeRoutes);
+app.use('/api/loan-malpot', authTenant, loanMalpotRoutes);
+app.use('/api/loan-naapi-sakha', authTenant, loanNaapiSakhaRoutes);
+app.use('/api/loan-analysis-5c', authTenant, loanAnalysis5cRoutes);
+app.use('/api/organization', authTenant, organizationRoutes);
+app.use('/api/uploads', authTenant, uploadRoutes);
 
 app.use((_req, res) => res.status(404).json({ message: 'Not found' }));
 app.use((err, _req, res, _next) => {

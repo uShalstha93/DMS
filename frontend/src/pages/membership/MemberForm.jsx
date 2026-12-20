@@ -15,7 +15,6 @@ import { blankValues, toFormValues } from '../../utils/memberFields';
 import { selectCan } from '../../store/authSlice';
 
 const MemLocation = lazy(() => import('./MemLocation')); // the map loads only when opened
-const IMG_URL = import.meta.env.VITE_IMG_URL;
 
 const required = (message) => Yup.string().trim().required(message);
 const schema = Yup.object().shape({
@@ -91,8 +90,8 @@ export default function MemberForm() {
   };
 
   const existing = member && {
-    photo: member.PhotoIm ? `${IMG_URL}/membership/photo/${member.PhotoIm}` : null,
-    sign: member.SignIm ? `${IMG_URL}/membership/signature/${member.SignIm}` : null,
+    photo: member.PhotoIm ? `/uploads/membership/photo/${member.PhotoIm}` : null,
+    sign: member.SignIm ? `/uploads/membership/signature/${member.SignIm}` : null,
   };
 
   return (

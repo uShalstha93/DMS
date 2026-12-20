@@ -1,11 +1,9 @@
 import { Router } from 'express';
-import { pool } from '../db.js';
-import { authenticate, canAccessAllBranches, requirePermission } from '../middleware/auth.js';
+import { canAccessAllBranches, requirePermission } from '../middleware/authTenant.js';
 import { wrap } from '../utils/asyncHandler.js';
 import { notify, usersWithPermission } from '../utils/notify.js';
 
 const router = Router();
-router.use(authenticate);
 
 // SQL to fetch loan request with member and loan info
 const LIST_SELECT = `
@@ -29,8 +27,8 @@ const withFlags = (user, item) => ({
 });
 
 // Helper: full composite detail needed for view/print
-async function getLoanRequestData(id) {
-  const [rows] = await pool.query(
+async function getLoanRequestData(db, id) {
+  const [rows] = await db.query(
     `SELECT lr.*, b.name AS branch_name
        FROM loanrequests lr
        LEFT JOIN branches b ON b.code COLLATE utf8mb4_general_ci = lr.BranchID COLLATE utf8mb4_general_ci
@@ -41,31 +39,31 @@ async function getLoanRequestData(id) {
   const request = rows[0];
 
   // Fetch Member Detail
-  const [memberRows] = await pool.query('SELECT * FROM memberdetail WHERE MemberNo = ?', [request.MemberNo]);
+  const [memberRows] = await db.query('SELECT * FROM memberdetail WHERE MemberNo = ?', [request.MemberNo]);
   const member = memberRows[0] || {};
 
   // Fetch Loan Detail
-  const [loanRows] = await pool.query('SELECT * FROM loandetail WHERE LoanNo = ?', [request.LoanNo]);
+  const [loanRows] = await db.query('SELECT * FROM loandetail WHERE LoanNo = ?', [request.LoanNo]);
   const loan = loanRows[0] || {};
 
   // Fetch Dhito Detail
-  const [dhitoRows] = await pool.query('SELECT * FROM dhitojamanidetail WHERE LoanNo = ?', [request.LoanNo]);
+  const [dhitoRows] = await db.query('SELECT * FROM dhitojamanidetail WHERE LoanNo = ?', [request.LoanNo]);
 
   // Fetch Sakshi Detail
-  const [sakshiRows] = await pool.query('SELECT * FROM sakshidetail WHERE LoanNo = ?', [request.LoanNo]);
+  const [sakshiRows] = await db.query('SELECT * FROM sakshidetail WHERE LoanNo = ?', [request.LoanNo]);
 
   // Enterprise details
-  const [orgRows] = await pool.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
+  const [orgRows] = await db.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
   const enterprise = orgRows[0] || {};
 
   // Branch details
-  const [branchRows] = await pool.query('SELECT * FROM branches WHERE code = ?', [request.BranchID || member.BranchID || '']);
+  const [branchRows] = await db.query('SELECT * FROM branches WHERE code = ?', [request.BranchID || member.BranchID || '']);
   const branch = branchRows[0] || {};
 
   // Staffs in this branch
   let staffs = [];
   if (branch.id) {
-    const [sRows] = await pool.query('SELECT * FROM staffs WHERE branch_id = ?', [branch.id]);
+    const [sRows] = await db.query('SELECT * FROM staffs WHERE branch_id = ?', [branch.id]);
     staffs = sRows;
   }
 
@@ -99,7 +97,7 @@ router.get('/', requirePermission('loanrequest.view'), wrap(async (req, res) => 
     params.push(req.query.member);
   }
 
-  const [rows] = await pool.query(
+  const [rows] = await req.db.query(
     `${LIST_SELECT} ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
      ORDER BY lr.ApprovedStatus ASC, lr.id DESC`,
     params
@@ -117,7 +115,7 @@ router.get('/stats', requirePermission('loanrequest.approve'), wrap(async (req, 
     params.push(req.user.branch.code);
   }
 
-  const [[row]] = await pool.query(
+  const [[row]] = await req.db.query(
     `SELECT COUNT(*) AS total,
             COALESCE(SUM(COALESCE(ApprovedStatus, 0) = 0), 0) AS pending
        FROM loanrequests
@@ -137,7 +135,7 @@ router.get('/options/members', requirePermission('loanrequest.create'), wrap(asy
     params.push(req.user.branch.code);
   }
 
-  const [rows] = await pool.query(
+  const [rows] = await req.db.query(
     `SELECT DISTINCT m.MemberNo, m.FullName, m.FullNameEng, m.MobileNo, m.BranchID
        FROM memberdetail m
        INNER JOIN loandetail l ON l.MemberNo COLLATE utf8mb4_general_ci = m.MemberNo COLLATE utf8mb4_general_ci
@@ -158,7 +156,7 @@ router.get('/options/loans/:memberNo', requirePermission('loanrequest.create'), 
     params.push(req.user.branch.code);
   }
 
-  const [rows] = await pool.query(
+  const [rows] = await req.db.query(
     `SELECT l.LoanNo, l.LoanType, l.LoanAmount, l.LoanPurpose, l.BranchID
        FROM loandetail l
       WHERE ${where.join(' AND ')}
@@ -172,10 +170,10 @@ router.get('/options/loans/:memberNo', requirePermission('loanrequest.create'), 
 router.get('/context/:memberNo/:loanNo', requirePermission('loanrequest.create', 'loanrequest.view'), wrap(async (req, res) => {
   const { memberNo, loanNo } = req.params;
 
-  const [mRows] = await pool.query('SELECT * FROM memberdetail WHERE MemberNo = ?', [memberNo]);
-  const [lRows] = await pool.query('SELECT * FROM loandetail WHERE LoanNo = ?', [loanNo]);
-  const [dRows] = await pool.query('SELECT * FROM dhitojamanidetail WHERE LoanNo = ?', [loanNo]);
-  const [sRows] = await pool.query('SELECT * FROM sakshidetail WHERE LoanNo = ?', [loanNo]);
+  const [mRows] = await req.db.query('SELECT * FROM memberdetail WHERE MemberNo = ?', [memberNo]);
+  const [lRows] = await req.db.query('SELECT * FROM loandetail WHERE LoanNo = ?', [loanNo]);
+  const [dRows] = await req.db.query('SELECT * FROM dhitojamanidetail WHERE LoanNo = ?', [loanNo]);
+  const [sRows] = await req.db.query('SELECT * FROM sakshidetail WHERE LoanNo = ?', [loanNo]);
 
   const member = mRows[0] || null;
   const loan = lRows[0] || null;
@@ -184,15 +182,15 @@ router.get('/context/:memberNo/:loanNo', requirePermission('loanrequest.create',
   let staffs = [];
   const branchCode = loan?.BranchID || member?.BranchID || req.user.branch.code;
   if (branchCode) {
-    const [bRows] = await pool.query('SELECT * FROM branches WHERE code = ?', [branchCode]);
+    const [bRows] = await req.db.query('SELECT * FROM branches WHERE code = ?', [branchCode]);
     branch = bRows[0] || null;
     if (branch?.id) {
-      const [stRows] = await pool.query('SELECT * FROM staffs WHERE branch_id = ?', [branch.id]);
+      const [stRows] = await req.db.query('SELECT * FROM staffs WHERE branch_id = ?', [branch.id]);
       staffs = stRows;
     }
   }
 
-  const [orgRows] = await pool.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
+  const [orgRows] = await req.db.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
   const enterprise = orgRows[0] || {};
 
   res.json({
@@ -209,7 +207,7 @@ router.get('/context/:memberNo/:loanNo', requirePermission('loanrequest.create',
 
 // ── GET /:id  –  Get one loan request record with full composite info ────────
 router.get('/:id', requirePermission('loanrequest.view'), wrap(async (req, res) => {
-  const data = await getLoanRequestData(req.params.id);
+  const data = await getLoanRequestData(req.db, req.params.id);
   if (!data || !inScope(req.user, data.request)) {
     return res.status(404).json({ message: 'Loan request not found' });
   }
@@ -232,7 +230,7 @@ router.post('/', requirePermission('loanrequest.create'), wrap(async (req, res) 
     branchCode = b.BranchID;
   }
 
-  const [result] = await pool.query(
+  const [result] = await req.db.query(
     `INSERT INTO loanrequests (
       MemberNo, LoanNo, EntryDate, IncomeSource, TotalShareAmount, TotalMonthlySaving,
       MonthlySavingRate, DepositUptoDate, RegularSaving, HasDailySaving, HasChildSaving,
@@ -294,9 +292,9 @@ router.post('/', requirePermission('loanrequest.create'), wrap(async (req, res) 
 
   // Notify approvers
   try {
-    const approverIds = await usersWithPermission('loanrequest.approve', req.user.id, branchCode);
+    const approverIds = await usersWithPermission(req.db, 'loanrequest.approve', req.user.id, branchCode);
     if (approverIds.length > 0) {
-      await notify(approverIds, {
+      await notify(req.db, approverIds, {
         type: 'loanrequest.submitted',
         title: 'नयाँ ऋण माग फारम प्रमाणीकरणका लागि पेश भयो',
         body: `सदस्य नं. ${b.MemberNo} (ऋण नं. ${b.LoanNo}) को ऋण माग फारम पेश गरिएको छ।`,
@@ -307,7 +305,7 @@ router.post('/', requirePermission('loanrequest.create'), wrap(async (req, res) 
     console.error('Failed to notify loan request approvers:', notifyErr);
   }
 
-  const fullData = await getLoanRequestData(newId);
+  const fullData = await getLoanRequestData(req.db, newId);
   res.status(201).json({
     message: 'Loan request saved successfully',
     id: newId,
@@ -318,7 +316,7 @@ router.post('/', requirePermission('loanrequest.create'), wrap(async (req, res) 
 
 // ── PUT /:id  –  Update an existing loan request ─────────────────────────────
 router.put('/:id', requirePermission('loanrequest.edit'), wrap(async (req, res) => {
-  const [exists] = await pool.query('SELECT * FROM loanrequests WHERE id = ?', [req.params.id]);
+  const [exists] = await req.db.query('SELECT * FROM loanrequests WHERE id = ?', [req.params.id]);
   const current = exists[0];
   if (!current || !inScope(req.user, current)) {
     return res.status(404).json({ message: 'Loan request not found' });
@@ -330,7 +328,7 @@ router.put('/:id', requirePermission('loanrequest.edit'), wrap(async (req, res) 
 
   const b = req.body || {};
 
-  await pool.query(
+  await req.db.query(
     `UPDATE loanrequests SET
       MemberNo = ?, LoanNo = ?, EntryDate = ?, IncomeSource = ?, TotalShareAmount = ?,
       TotalMonthlySaving = ?, MonthlySavingRate = ?, DepositUptoDate = ?, RegularSaving = ?,
@@ -379,7 +377,7 @@ router.put('/:id', requirePermission('loanrequest.edit'), wrap(async (req, res) 
     ]
   );
 
-  const fullData = await getLoanRequestData(current.id);
+  const fullData = await getLoanRequestData(req.db, current.id);
   res.json({
     message: 'Loan request updated successfully',
     id: current.id,
@@ -390,7 +388,7 @@ router.put('/:id', requirePermission('loanrequest.edit'), wrap(async (req, res) 
 
 // ── POST /:id/approve  –  Verify/Approve loan request ─────────────────────────
 router.post('/:id/approve', requirePermission('loanrequest.approve'), wrap(async (req, res) => {
-  const [exists] = await pool.query('SELECT * FROM loanrequests WHERE id = ?', [req.params.id]);
+  const [exists] = await req.db.query('SELECT * FROM loanrequests WHERE id = ?', [req.params.id]);
   const current = exists[0];
   if (!current || !inScope(req.user, current)) {
     return res.status(404).json({ message: 'Loan request not found' });
@@ -401,7 +399,7 @@ router.post('/:id/approve', requirePermission('loanrequest.approve'), wrap(async
   }
 
   const approverName = req.user.nepaliName || req.user.name;
-  await pool.query(
+  await req.db.query(
     'UPDATE loanrequests SET ApprovedStatus = 1, ApprovedBy = ?, ApprovedAt = NOW() WHERE id = ?',
     [approverName, current.id]
   );
@@ -409,7 +407,7 @@ router.post('/:id/approve', requirePermission('loanrequest.approve'), wrap(async
   // Notify creator
   if (current.CreatedBy) {
     try {
-      await notify([current.CreatedBy], {
+      await notify(req.db, [current.CreatedBy], {
         type: 'loanrequest.approved',
         title: 'ऋण माग फारम प्रमाणित भयो',
         body: `सदस्य नं. ${current.MemberNo} (ऋण नं. ${current.LoanNo}) को ऋण माग फारम ${approverName} द्वारा प्रमाणित गरिएको छ।`,
@@ -420,7 +418,7 @@ router.post('/:id/approve', requirePermission('loanrequest.approve'), wrap(async
     }
   }
 
-  const fullData = await getLoanRequestData(current.id);
+  const fullData = await getLoanRequestData(req.db, current.id);
   res.json({
     message: 'Loan request verified successfully',
     loanRequest: withFlags(req.user, fullData.request),
@@ -430,13 +428,13 @@ router.post('/:id/approve', requirePermission('loanrequest.approve'), wrap(async
 
 // ── DELETE /:id  –  Delete loan request ───────────────────────────────────────
 router.delete('/:id', requirePermission('loanrequest.delete'), wrap(async (req, res) => {
-  const [exists] = await pool.query('SELECT * FROM loanrequests WHERE id = ?', [req.params.id]);
+  const [exists] = await req.db.query('SELECT * FROM loanrequests WHERE id = ?', [req.params.id]);
   const current = exists[0];
   if (!current || !inScope(req.user, current)) {
     return res.status(404).json({ message: 'Loan request not found' });
   }
 
-  await pool.query('DELETE FROM loanrequests WHERE id = ?', [current.id]);
+  await req.db.query('DELETE FROM loanrequests WHERE id = ?', [current.id]);
   res.json({ ok: true, message: 'Loan request deleted' });
 }));
 

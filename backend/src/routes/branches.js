@@ -1,12 +1,11 @@
 import { Router } from 'express';
-import { pool } from '../db.js';
-import { authenticate, requirePermission } from '../middleware/auth.js';
+import { requirePermission } from '../middleware/authTenant.js';
 
 const router = Router();
-router.use(authenticate, requirePermission('branch.manage'));
+router.use(requirePermission('branch.manage'));
 
-router.get('/', async (_req, res) => {
-  const [branches] = await pool.query(
+router.get('/', async (req, res) => {
+  const [branches] = await req.db.query(
     `SELECT b.*, (SELECT COUNT(*) FROM users u WHERE u.branch_id = b.id) AS user_count
        FROM branches b ORDER BY b.code`
   );
@@ -20,10 +19,10 @@ router.post('/', async (req, res) => {
   }
   if (!name?.trim()) return res.status(422).json({ message: 'Enter the branch name' });
 
-  const [exists] = await pool.query('SELECT id FROM branches WHERE code = ?', [code]);
+  const [exists] = await req.db.query('SELECT id FROM branches WHERE code = ?', [code]);
   if (exists[0]) return res.status(409).json({ message: 'A branch with this code already exists' });
 
-  await pool.query('INSERT INTO branches (code, name, address, phone) VALUES (?, ?, ?, ?)', [
+  await req.db.query('INSERT INTO branches (code, name, address, phone) VALUES (?, ?, ?, ?)', [
     code, name.trim(), address?.trim() || null, phone?.trim() || null,
   ]);
   res.status(201).json({ ok: true });
@@ -39,11 +38,11 @@ router.patch('/:id', async (req, res) => {
   }
   if (name !== undefined) {
     if (!name.trim()) return res.status(422).json({ message: 'Enter the branch name' });
-    await pool.query('UPDATE branches SET name = ? WHERE id = ?', [name.trim(), id]);
+    await req.db.query('UPDATE branches SET name = ? WHERE id = ?', [name.trim(), id]);
   }
-  if (address !== undefined) await pool.query('UPDATE branches SET address = ? WHERE id = ?', [address?.trim() || null, id]);
-  if (phone !== undefined) await pool.query('UPDATE branches SET phone = ? WHERE id = ?', [phone?.trim() || null, id]);
-  if (is_active !== undefined) await pool.query('UPDATE branches SET is_active = ? WHERE id = ?', [is_active ? 1 : 0, id]);
+  if (address !== undefined) await req.db.query('UPDATE branches SET address = ? WHERE id = ?', [address?.trim() || null, id]);
+  if (phone !== undefined) await req.db.query('UPDATE branches SET phone = ? WHERE id = ?', [phone?.trim() || null, id]);
+  if (is_active !== undefined) await req.db.query('UPDATE branches SET is_active = ? WHERE id = ?', [is_active ? 1 : 0, id]);
   res.json({ ok: true });
 });
 

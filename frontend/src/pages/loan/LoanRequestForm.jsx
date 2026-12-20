@@ -14,7 +14,7 @@ import { loanRequestsApi } from '../../api/loanRequests';
 import { organizationApi } from '../../api/organization';
 import { errorMessage } from '../../api/axios';
 
-const IMG_URL = import.meta.env.VITE_IMG_URL;
+import AuthImage from '../../components/AuthImage';
 
 const validationSchema = Yup.object().shape({
   memberno: Yup.string().required('सदस्यता नं. आवश्यक छ'),
@@ -336,10 +336,11 @@ export default function LoanRequestForm() {
                 <div className="flex flex-col items-center">
                   <div className="flex h-28 w-24 items-center justify-center overflow-hidden rounded border border-rule bg-paper">
                     {memberDetail?.PhotoIm ? (
-                      <img
-                        src={`${IMG_URL}/membership/photo/${memberDetail.PhotoIm}`}
+                      <AuthImage
+                        path={`/uploads/membership/photo/${memberDetail.PhotoIm}`}
                         alt="Photo"
                         className="h-full w-full object-cover"
+                        fallback={<span className="text-xs text-slate-400">फोटो</span>}
                       />
                     ) : (
                       <span className="text-xs text-slate-400">फोटो</span>

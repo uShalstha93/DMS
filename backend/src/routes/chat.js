@@ -1,14 +1,13 @@
 import { Router } from 'express';
-import { pool } from '../db.js';
-import { authenticate, requirePermission } from '../middleware/auth.js';
+import { requirePermission } from '../middleware/authTenant.js';
 import { emitToUser } from '../socket.js';
 
 const router = Router();
-router.use(authenticate, requirePermission('chat.use'));
+router.use(requirePermission('chat.use'));
 
 // People you can chat with + unread counts
 router.get('/users', async (req, res) => {
-  const [rows] = await pool.query(
+  const [rows] = await req.db.query(
     `SELECT u.id, u.name, r.name AS role,
             (SELECT COUNT(*) FROM messages m
               WHERE m.sender_id = u.id AND m.receiver_id = ? AND m.read_at IS NULL) AS unread
@@ -21,7 +20,7 @@ router.get('/users', async (req, res) => {
 
 router.get('/:userId', async (req, res) => {
   const other = Number(req.params.userId);
-  const [rows] = await pool.query(
+  const [rows] = await req.db.query(
     `SELECT * FROM (
         SELECT * FROM messages
          WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)
@@ -29,12 +28,12 @@ router.get('/:userId', async (req, res) => {
      ) t ORDER BY id ASC`,
     [req.user.id, other, other, req.user.id]
   );
-  await pool.query('UPDATE messages SET read_at = NOW() WHERE sender_id = ? AND receiver_id = ? AND read_at IS NULL', [other, req.user.id]);
+  await req.db.query('UPDATE messages SET read_at = NOW() WHERE sender_id = ? AND receiver_id = ? AND read_at IS NULL', [other, req.user.id]);
   res.json({ messages: rows });
 });
 
 router.post('/:userId/read', async (req, res) => {
-  await pool.query('UPDATE messages SET read_at = NOW() WHERE sender_id = ? AND receiver_id = ? AND read_at IS NULL', [Number(req.params.userId), req.user.id]);
+  await req.db.query('UPDATE messages SET read_at = NOW() WHERE sender_id = ? AND receiver_id = ? AND read_at IS NULL', [Number(req.params.userId), req.user.id]);
   res.json({ ok: true });
 });
 
@@ -43,13 +42,13 @@ router.post('/:userId', async (req, res) => {
   const body = req.body?.body?.trim();
   if (!body) return res.status(422).json({ message: 'Write a message first' });
 
-  const [target] = await pool.query('SELECT id FROM users WHERE id = ? AND is_active = 1', [other]);
+  const [target] = await req.db.query('SELECT id FROM users WHERE id = ? AND is_active = 1', [other]);
   if (!target[0]) return res.status(404).json({ message: 'User not found' });
 
-  const [result] = await pool.query('INSERT INTO messages (sender_id, receiver_id, body) VALUES (?, ?, ?)', [req.user.id, other, body]);
-  const [[message]] = await pool.query('SELECT * FROM messages WHERE id = ?', [result.insertId]);
-  emitToUser(other, 'chat:message', message);
-  emitToUser(req.user.id, 'chat:message', message); // keeps the sender's other tabs in sync
+  const [result] = await req.db.query('INSERT INTO messages (sender_id, receiver_id, body) VALUES (?, ?, ?)', [req.user.id, other, body]);
+  const [[message]] = await req.db.query('SELECT * FROM messages WHERE id = ?', [result.insertId]);
+  emitToUser(req.clientId, other, 'chat:message', message);
+  emitToUser(req.clientId, req.user.id, 'chat:message', message); // keeps the sender's other tabs in sync
   res.status(201).json({ message });
 });
 

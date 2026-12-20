@@ -5,7 +5,7 @@ import { organizationApi } from '../api/organization';
 import { addressApi } from '../api/members';
 import { errorMessage } from '../api/axios';
 
-const IMG_URL = import.meta.env.VITE_IMG_URL || '/uploads';
+import AuthImage from '../components/AuthImage';
 
 export default function OrganizationDetails() {
   const [loading, setLoading] = useState(true);
@@ -216,7 +216,7 @@ export default function OrganizationDetails() {
 
   const currentDisplayLogo =
     logoPreview ||
-    (!removeLogo && existingLogo ? `${IMG_URL}/organization/logo/${existingLogo}` : null);
+    (!removeLogo && existingLogo ? `/uploads/organization/logo/${existingLogo}` : null);
 
   const fullAddress = [
     form.tole,
@@ -502,8 +502,8 @@ export default function OrganizationDetails() {
                 {/* Logo Display Box */}
                 <div className="relative flex h-40 w-full items-center justify-center overflow-hidden rounded-lg border border-dashed border-rule bg-paper p-3 transition-colors hover:border-ledger">
                   {currentDisplayLogo ? (
-                    <img
-                      src={currentDisplayLogo}
+                    <AuthImage
+                      path={currentDisplayLogo}
                       alt={form.companyname || 'Organization Logo'}
                       className="max-h-full max-w-full object-contain"
                     />
@@ -563,8 +563,8 @@ export default function OrganizationDetails() {
               <div className="p-5 text-center">
                 <div className="mx-auto mb-2 flex h-14 w-14 items-center justify-center overflow-hidden rounded border border-rule bg-paper">
                   {currentDisplayLogo ? (
-                    <img
-                      src={currentDisplayLogo}
+                    <AuthImage
+                      path={currentDisplayLogo}
                       alt="Logo preview"
                       className="h-full w-full object-contain"
                     />

@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { pool } from '../db.js';
-import { authenticate, canAccessAllBranches, requirePermission } from '../middleware/auth.js';
+import { canAccessAllBranches, requirePermission } from '../middleware/authTenant.js';
 import { wrap } from '../utils/asyncHandler.js';
 import { notify, usersWithPermission } from '../utils/notify.js';
 import { emitToUser } from '../socket.js';
@@ -9,7 +8,6 @@ import { FIELDS, clean, validate, nextMemberNo, canEditMember, locationOf, check
 import { imageType, saveImage, removeImage } from '../utils/uploads.js';
 
 const router = Router();
-router.use(authenticate);
 
 // BranchID in memberdetail is the branch CODE. The collation is set so the two tables can be compared.
 const SELECT = `
@@ -34,20 +32,22 @@ const withFlags = (user, member) => ({
   can_delete: user.permissions.includes('membership.delete'),
 });
 
-async function getMember(memberNo) {
-  const [rows] = await pool.query(`${SELECT} WHERE m.MemberNo = ?`, [memberNo]);
+async function getMember(db, memberNo) {
+  const [rows] = await db.query(`${SELECT} WHERE m.MemberNo = ?`, [memberNo]);
   return rows[0];
 }
 
 // People who can approve members in a branch (BranchID is the branch code)
-async function approversOf(branchCode) {
-  const [rows] = await pool.query('SELECT id FROM branches WHERE code = ?', [branchCode]);
-  return usersWithPermission('membership.approve', 0, rows[0]?.id ?? null);
+async function approversOf(db, branchCode) {
+  const [rows] = await db.query('SELECT id FROM branches WHERE code = ?', [branchCode]);
+  return usersWithPermission(db, 'membership.approve', 0, rows[0]?.id ?? null);
 }
 
 // Tells approvers' open screens to reload the pending count (no bell message)
-async function refreshApprovers(branchCode) {
-  for (const id of await approversOf(branchCode)) emitToUser(id, 'member:changed');
+async function refreshApprovers(db, branchCode) {
+  const clientId = db?._clientId;
+  if (!clientId) return;
+  for (const id of await approversOf(db, branchCode)) emitToUser(clientId, id, 'member:changed');
 }
 
 // ---- photo and signature upload (kept in memory, checked, then written to the uploads folder)
@@ -72,12 +72,12 @@ function checkImages(files, errors) {
 }
 
 // Saves the new images and removes the ones they replace
-async function attachImages(memberNo, files, previous = {}) {
+async function attachImages(db, clientId, memberNo, files, previous = {}) {
   for (const [kind, file] of Object.entries(files)) {
     if (!file) continue;
-    const name = await saveImage(kind, memberNo, file.buffer);
-    await pool.query(`UPDATE memberdetail SET ${COLUMN[kind]} = ? WHERE MemberNo = ?`, [name, memberNo]);
-    await removeImage(kind, previous[COLUMN[kind]]);
+    const name = await saveImage(clientId, kind, memberNo, file.buffer);
+    await db.query(`UPDATE memberdetail SET ${COLUMN[kind]} = ? WHERE MemberNo = ?`, [name, memberNo]);
+    await removeImage(clientId, kind, previous[COLUMN[kind]]);
   }
 }
 
@@ -87,7 +87,7 @@ router.get('/', requirePermission('membership.view'), wrap(async (req, res) => {
   const params = [];
   if (!canAccessAllBranches(req.user)) { where.push('m.BranchID = ?'); params.push(req.user.branch.code); }
   if (req.query.status === 'PENDING') where.push('(m.ApprovedStatus = 0 OR m.ApprovedStatus IS NULL)');
-  const [rows] = await pool.query(
+  const [rows] = await req.db.query(
     `${LIST_SELECT} ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY m.ApprovedStatus ASC, m.EntryDate DESC`,
     params
   );
@@ -111,7 +111,7 @@ router.get('/locations', requirePermission('membership.view'), wrap(async (req, 
   const where = [];
   const params = [];
   if (!canAccessAllBranches(req.user)) { where.push('m.BranchID = ?'); params.push(req.user.branch.code); }
-  const [rows] = await pool.query(
+  const [rows] = await req.db.query(
     `${LOCATION_SELECT} ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY m.MemberNo`, params
   );
   res.json({ members: rows.map((r) => locationRow(req.user, r)) });
@@ -120,7 +120,7 @@ router.get('/locations', requirePermission('membership.view'), wrap(async (req, 
 // Saves only the location. Allowed for anyone who can edit members, even after the member is approved.
 // Send { lat: null, lng: null } to remove the location.
 router.patch('/:memberNo/location', requirePermission('membership.edit'), wrap(async (req, res) => {
-  const member = await getMember(req.params.memberNo);
+  const member = await getMember(req.db, req.params.memberNo);
   if (!member || !inScope(req.user, member)) return res.status(404).json({ message: 'Member not found' });
 
   const { lat, lng } = req.body || {};
@@ -130,11 +130,11 @@ router.patch('/:memberNo/location', requirePermission('membership.edit'), wrap(a
     if (problem) return res.status(422).json({ message: problem });
   }
 
-  await pool.query(
+  await req.db.query(
     'UPDATE memberdetail SET Latitude = ?, Longitude = ?, ModifiedDate = NOW() WHERE MemberNo = ?',
     clearing ? [null, null, member.MemberNo] : [Number(lat).toFixed(6), Number(lng).toFixed(6), member.MemberNo]
   );
-  const [[row]] = await pool.query(`${LOCATION_SELECT} WHERE m.MemberNo = ?`, [member.MemberNo]);
+  const [[row]] = await req.db.query(`${LOCATION_SELECT} WHERE m.MemberNo = ?`, [member.MemberNo]);
   res.json({ member: locationRow(req.user, row) });
 }));
 
@@ -143,7 +143,7 @@ router.get('/stats', requirePermission('membership.approve'), wrap(async (req, r
   const where = [];
   const params = [];
   if (!canAccessAllBranches(req.user)) { where.push('m.BranchID = ?'); params.push(req.user.branch.code); }
-  const [[row]] = await pool.query(
+  const [[row]] = await req.db.query(
     `SELECT COUNT(*) AS total, COALESCE(SUM(COALESCE(m.ApprovedStatus, 0) = 0), 0) AS pending
        FROM memberdetail m ${where.length ? 'WHERE ' + where.join(' AND ') : ''}`,
     params
@@ -152,7 +152,7 @@ router.get('/stats', requirePermission('membership.approve'), wrap(async (req, r
 }));
 
 router.get('/:memberNo', requirePermission('membership.view'), wrap(async (req, res) => {
-  const member = await getMember(req.params.memberNo);
+  const member = await getMember(req.db, req.params.memberNo);
   if (!member || !inScope(req.user, member)) return res.status(404).json({ message: 'Member not found' });
   res.json({ member: withFlags(req.user, member) });
 }));
@@ -168,7 +168,7 @@ router.post('/', requirePermission('membership.create'), receiveFiles, wrap(asyn
   // New members go to the branch you signed in to; people who work in every branch may pick one
   let branch = req.user.branch;
   if (canAccessAllBranches(req.user) && req.body.branch_id) {
-    const [rows] = await pool.query('SELECT id, code, name FROM branches WHERE id = ? AND is_active = 1', [Number(req.body.branch_id)]);
+    const [rows] = await req.db.query('SELECT id, code, name FROM branches WHERE id = ? AND is_active = 1', [Number(req.body.branch_id)]);
     if (!rows[0]) return res.status(422).json({ message: 'Choose an active branch' });
     branch = rows[0];
   }
@@ -180,14 +180,14 @@ router.post('/', requirePermission('membership.create'), receiveFiles, wrap(asyn
 
   let memberNo = null;
   for (let attempt = 0; attempt < 3 && !memberNo; attempt += 1) {
-    const [[{ last }]] = await pool.query(
+    const [[{ last }]] = await req.db.query(
       `SELECT COALESCE(MAX(CAST(SUBSTRING(MemberNo, ?) AS UNSIGNED)), 0) AS last
          FROM memberdetail WHERE BranchID = ? AND MemberNo LIKE ?`,
       [branch.code.length + 1, branch.code, `${branch.code}%`]
     );
     const candidate = nextMemberNo(branch.code, last);
     try {
-      await pool.query(insert, [candidate, branch.code, req.user.id, ...values]); // CreatedBy = the person registering
+      await req.db.query(insert, [candidate, branch.code, req.user.id, ...values]); // CreatedBy = the person registering
       memberNo = candidate;
     } catch (e) {
       if (e.code !== 'ER_DUP_ENTRY') throw e; // two people saved at once: try the next number
@@ -195,21 +195,21 @@ router.post('/', requirePermission('membership.create'), receiveFiles, wrap(asyn
   }
   if (!memberNo) return res.status(409).json({ message: 'Could not create a member number. Try again' });
 
-  await attachImages(memberNo, files);
+  await attachImages(req.db, req.clientId, memberNo, files);
 
   // Approvers of this branch: bell message + badge, and the member shows up under Approvals
-  await notify(await usersWithPermission('membership.approve', req.user.id, branch.id), {
+  await notify(req.db, await usersWithPermission(req.db, 'membership.approve', req.user.id, branch.id), {
     type: 'member.submitted',
     title: 'New member to approve',
     body: `${v.fullNameEng} (${memberNo}) was registered by ${req.user.name} (${branch.name})`,
     link: `/membership/${memberNo}`,
   });
-  res.status(201).json({ member: withFlags(req.user, await getMember(memberNo)) });
+  res.status(201).json({ member: withFlags(req.user, await getMember(req.db, memberNo)) });
 }));
 
 // ---- UPDATE (member number, branch, approval and entry date never change here)
 router.put('/:memberNo', requirePermission('membership.edit'), receiveFiles, wrap(async (req, res) => {
-  const member = await getMember(req.params.memberNo);
+  const member = await getMember(req.db, req.params.memberNo);
   if (!member || !inScope(req.user, member)) return res.status(404).json({ message: 'Member not found' });
   if (!canEditMember(req.user, member)) {
     return res.status(403).json({ message: 'An approved member can only be changed by someone who can approve members' });
@@ -222,47 +222,47 @@ router.put('/:memberNo', requirePermission('membership.edit'), receiveFiles, wra
   if (Object.keys(errors).length) return res.status(422).json({ message: 'Check the highlighted fields', errors });
 
   const sets = Object.values(FIELDS).map((column) => `${column} = ?`).join(', ');
-  await pool.query(
+  await req.db.query(
     `UPDATE memberdetail SET ${sets}, ModifiedDate = NOW() WHERE MemberNo = ?`,
     [...Object.keys(FIELDS).map((key) => v[key] || null), member.MemberNo]
   );
-  await attachImages(member.MemberNo, files, member);
-  res.json({ member: withFlags(req.user, await getMember(member.MemberNo)) });
+  await attachImages(req.db, req.clientId, member.MemberNo, files, member);
+  res.json({ member: withFlags(req.user, await getMember(req.db, member.MemberNo)) });
 }));
 
 // ---- APPROVE
 router.post('/:memberNo/approve', requirePermission('membership.approve'), wrap(async (req, res) => {
-  const member = await getMember(req.params.memberNo);
+  const member = await getMember(req.db, req.params.memberNo);
   if (!member || !inScope(req.user, member)) return res.status(404).json({ message: 'Member not found' });
   if (member.ApprovedStatus === 1) return res.status(409).json({ message: 'This member is already approved' });
 
-  await pool.query(
+  await req.db.query(
     'UPDATE memberdetail SET ApprovedStatus = 1, ApprovedBy = ?, ModifiedDate = NOW() WHERE MemberNo = ?',
     [req.user.name, member.MemberNo]
   );
-  await refreshApprovers(member.BranchID); // other approvers' pending count drops
+  await refreshApprovers(req.db, member.BranchID); // other approvers' pending count drops
 
   // Tell the person who registered the member (members from before CreatedBy existed have none)
   if (member.CreatedBy && member.CreatedBy !== req.user.id) {
-    await notify([member.CreatedBy], {
+    await notify(req.db, [member.CreatedBy], {
       type: 'member.approved',
       title: 'Member approved',
       body: `${member.FullNameEng || member.FullName} (${member.MemberNo}) was approved by ${req.user.name}`,
       link: `/membership/${member.MemberNo}`,
     });
   }
-  res.json({ member: withFlags(req.user, await getMember(member.MemberNo)) });
+  res.json({ member: withFlags(req.user, await getMember(req.db, member.MemberNo)) });
 }));
 
 // ---- DELETE
 router.delete('/:memberNo', requirePermission('membership.delete'), wrap(async (req, res) => {
-  const member = await getMember(req.params.memberNo);
+  const member = await getMember(req.db, req.params.memberNo);
   if (!member || !inScope(req.user, member)) return res.status(404).json({ message: 'Member not found' });
 
-  await pool.query('DELETE FROM memberdetail WHERE MemberNo = ?', [member.MemberNo]);
-  await removeImage('photo', member.PhotoIm);
-  await removeImage('signature', member.SignIm);
-  await refreshApprovers(member.BranchID);
+  await req.db.query('DELETE FROM memberdetail WHERE MemberNo = ?', [member.MemberNo]);
+  await removeImage(req.clientId, 'photo', member.PhotoIm);
+  await removeImage(req.clientId, 'signature', member.SignIm);
+  await refreshApprovers(req.db, member.BranchID);
   res.json({ ok: true });
 }));
 

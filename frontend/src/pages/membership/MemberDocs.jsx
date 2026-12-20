@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { StepTitle } from '../../components/FormField';
+import AuthImage from '../../components/AuthImage';
 
 // Preview URL for a chosen file; also restores the preview when you come back to this step
 function useFilePreview(file) {
@@ -20,7 +21,7 @@ function ImagePicker({ label, name, emptyText, file, existing, error, onPick }) 
       <label htmlFor={name} className="label text-center">{label}</label>
       <div className="flex h-48 items-center justify-center overflow-hidden rounded-md border-2 border-dashed border-rule bg-paper">
         {preview ? (
-          <img src={preview} alt={label} className="h-full w-full object-contain" />
+          <AuthImage path={preview} alt={label} className="h-full w-full object-contain" />
         ) : (
           <span className="text-sm text-slate-500">{emptyText}</span>
         )}

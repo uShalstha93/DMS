@@ -1,11 +1,9 @@
 import { Router } from 'express';
-import { pool } from '../db.js';
-import { authenticate, canAccessAllBranches, requirePermission } from '../middleware/auth.js';
+import { canAccessAllBranches, requirePermission } from '../middleware/authTenant.js';
 import { wrap } from '../utils/asyncHandler.js';
 import { notify, usersWithPermission } from '../utils/notify.js';
 
 const router = Router();
-router.use(authenticate);
 
 const LIST_SELECT = `
   SELECT ln.id, ln.MemberNo, ln.LoanNo, ln.EntryDate, ln.RegisterNo, ln.ChalaaniNo,
@@ -58,21 +56,21 @@ function formatEnterprise(row) {
   };
 }
 
-async function findLoanBhibhagPramukh(branchId) {
+async function findLoanBhibhagPramukh(db, branchId) {
   let staffRows = [];
   if (branchId) {
-    const [rows] = await pool.query('SELECT staffno, name, name_eng, post FROM staffs WHERE branch_id = ?', [branchId]);
+    const [rows] = await db.query('SELECT staffno, name, name_eng, post FROM staffs WHERE branch_id = ?', [branchId]);
     staffRows = rows;
   } else {
-    const [rows] = await pool.query('SELECT staffno, name, name_eng, post FROM staffs');
+    const [rows] = await db.query('SELECT staffno, name, name_eng, post FROM staffs');
     staffRows = rows;
   }
   const head = staffRows.find((s) => (s.post || '').includes('ऋण बिभाग प्रमुख') || (s.post || '').includes('ऋण विभाग प्रमुख'));
   return head?.name || 'ऋण बिभाग प्रमुख';
 }
 
-async function getNaapiSakhaData(id) {
-  const [rows] = await pool.query(
+async function getNaapiSakhaData(db, id) {
+  const [rows] = await db.query(
     `SELECT ln.*, b.name AS branch_name, b.id AS branch_table_id
        FROM loannaapisakhaapplications ln
        LEFT JOIN branches b ON b.code COLLATE utf8mb4_general_ci = ln.BranchID COLLATE utf8mb4_general_ci
@@ -82,16 +80,16 @@ async function getNaapiSakhaData(id) {
   if (!rows[0]) return null;
   const naapiApplication = rows[0];
 
-  const [memberRows] = await pool.query('SELECT * FROM memberdetail WHERE MemberNo = ?', [naapiApplication.MemberNo]);
+  const [memberRows] = await db.query('SELECT * FROM memberdetail WHERE MemberNo = ?', [naapiApplication.MemberNo]);
   const member = memberRows[0] || {};
 
-  const [loanRows] = await pool.query('SELECT * FROM loandetail WHERE LoanNo = ?', [naapiApplication.LoanNo]);
+  const [loanRows] = await db.query('SELECT * FROM loandetail WHERE LoanNo = ?', [naapiApplication.LoanNo]);
   const loan = loanRows[0] || {};
 
-  const [orgRows] = await pool.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
+  const [orgRows] = await db.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
   const enterprise = formatEnterprise(orgRows[0]);
 
-  const [branchRows] = await pool.query('SELECT * FROM branches WHERE code = ?', [naapiApplication.BranchID || member.BranchID || '']);
+  const [branchRows] = await db.query('SELECT * FROM branches WHERE code = ?', [naapiApplication.BranchID || member.BranchID || '']);
   const branch = branchRows[0] || {};
 
   return {
@@ -137,7 +135,7 @@ router.get('/', requirePermission('loannaapi.view'), wrap(async (req, res) => {
       FROM loannaapisakhaapplications ln
       LEFT JOIN memberdetail m ON m.MemberNo COLLATE utf8mb4_general_ci = ln.MemberNo COLLATE utf8mb4_general_ci
     ${whereClause}`;
-  const [cnt] = await pool.query(countSql, params);
+  const [cnt] = await req.db.query(countSql, params);
   const total = cnt[0]?.total || 0;
 
   const offset = (Math.max(1, parseInt(page, 10)) - 1) * parseInt(limit, 10);
@@ -146,7 +144,7 @@ router.get('/', requirePermission('loannaapi.view'), wrap(async (req, res) => {
     ${whereClause}
     ORDER BY ln.ApprovedStatus ASC, ln.id DESC
     LIMIT ? OFFSET ?`;
-  const [rows] = await pool.query(listSql, [...params, parseInt(limit, 10), offset]);
+  const [rows] = await req.db.query(listSql, [...params, parseInt(limit, 10), offset]);
 
   const items = rows.map((r) => withFlags(req.user, r));
 
@@ -173,7 +171,7 @@ router.get('/stats', requirePermission('loannaapi.view'), wrap(async (req, res) 
   }
 
   const whereClause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-  const [rows] = await pool.query(
+  const [rows] = await req.db.query(
     `SELECT COUNT(*) AS total,
             COALESCE(SUM(COALESCE(ApprovedStatus, 0) = 0), 0) AS pending
        FROM loannaapisakhaapplications
@@ -198,7 +196,7 @@ router.get('/options/members', requirePermission('loannaapi.create'), wrap(async
   }
 
   const whereClause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-  const [rows] = await pool.query(
+  const [rows] = await req.db.query(
     `SELECT DISTINCT m.MemberNo, m.FullName, m.BranchID
        FROM memberdetail m
        INNER JOIN loandetail l ON l.MemberNo COLLATE utf8mb4_general_ci = m.MemberNo COLLATE utf8mb4_general_ci
@@ -207,8 +205,8 @@ router.get('/options/members', requirePermission('loannaapi.create'), wrap(async
     params
   );
 
-  const [orgRows] = await pool.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
-  const loanBhibhagPramukh = await findLoanBhibhagPramukh(req.user.branch?.id);
+  const [orgRows] = await req.db.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
+  const loanBhibhagPramukh = await findLoanBhibhagPramukh(req.db, req.user.branch?.id);
 
   res.json({
     members: rows,
@@ -220,10 +218,10 @@ router.get('/options/members', requirePermission('loannaapi.create'), wrap(async
 // ── GET /options/loans/:memberNo  –  Loans for a member ────────────────────
 router.get('/options/loans/:memberNo', requirePermission('loannaapi.create'), wrap(async (req, res) => {
   const { memberNo } = req.params;
-  const [memberRows] = await pool.query('SELECT * FROM memberdetail WHERE MemberNo = ?', [memberNo]);
+  const [memberRows] = await req.db.query('SELECT * FROM memberdetail WHERE MemberNo = ?', [memberNo]);
   const member = memberRows[0] || null;
 
-  const [rows] = await pool.query(
+  const [rows] = await req.db.query(
     `SELECT l.*
        FROM loandetail l
       WHERE l.MemberNo = ?
@@ -237,21 +235,21 @@ router.get('/options/loans/:memberNo', requirePermission('loannaapi.create'), wr
 router.get('/context/:memberNo/:loanNo', requirePermission('loannaapi.create'), wrap(async (req, res) => {
   const { memberNo, loanNo } = req.params;
 
-  const [memberRows] = await pool.query('SELECT * FROM memberdetail WHERE MemberNo = ?', [memberNo]);
+  const [memberRows] = await req.db.query('SELECT * FROM memberdetail WHERE MemberNo = ?', [memberNo]);
   const member = memberRows[0] || null;
 
-  const [loanRows] = await pool.query('SELECT * FROM loandetail WHERE LoanNo = ?', [loanNo]);
+  const [loanRows] = await req.db.query('SELECT * FROM loandetail WHERE LoanNo = ?', [loanNo]);
   const loan = loanRows[0] || null;
 
-  const [dhitoRows] = await pool.query('SELECT * FROM dhitojamanidetail WHERE LoanNo = ?', [loanNo]);
+  const [dhitoRows] = await req.db.query('SELECT * FROM dhitojamanidetail WHERE LoanNo = ?', [loanNo]);
 
-  const [orgRows] = await pool.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
+  const [orgRows] = await req.db.query('SELECT * FROM organization_details ORDER BY id ASC LIMIT 1');
   const enterprise = formatEnterprise(orgRows[0]);
 
   const branchCode = member?.BranchID || req.user.branch?.code || '';
-  const [branchRows] = await pool.query('SELECT * FROM branches WHERE code = ?', [branchCode]);
+  const [branchRows] = await req.db.query('SELECT * FROM branches WHERE code = ?', [branchCode]);
   const branch = branchRows[0] || {};
-  const loanBhibhagPramukh = await findLoanBhibhagPramukh(branch.id || req.user.branch?.id);
+  const loanBhibhagPramukh = await findLoanBhibhagPramukh(req.db, branch.id || req.user.branch?.id);
 
   res.json({
     member,
@@ -265,7 +263,7 @@ router.get('/context/:memberNo/:loanNo', requirePermission('loannaapi.create'), 
 
 // ── GET /:id  –  Fetch single record ─────────────────────────────────────────
 router.get('/:id', requirePermission('loannaapi.view'), wrap(async (req, res) => {
-  const data = await getNaapiSakhaData(req.params.id);
+  const data = await getNaapiSakhaData(req.db, req.params.id);
   if (!data) return res.status(404).json({ message: 'नापी शाखा निवेदन विवरण फेला परेन।' });
 
   if (!inScope(req.user, data.naapiApplication)) {
@@ -313,10 +311,10 @@ router.post('/', requirePermission('loannaapi.create'), wrap(async (req, res) =>
   if (!ChalaaniNo) return res.status(400).json({ message: 'चलानी नं. अनिवार्य छ।' });
 
   let branchId = req.user.branch?.code || null;
-  const [mRows] = await pool.query('SELECT BranchID FROM memberdetail WHERE MemberNo = ?', [MemberNo]);
+  const [mRows] = await req.db.query('SELECT BranchID FROM memberdetail WHERE MemberNo = ?', [MemberNo]);
   if (mRows[0]?.BranchID) branchId = mRows[0].BranchID;
 
-  const [result] = await pool.query(
+  const [result] = await req.db.query(
     `INSERT INTO loannaapisakhaapplications (
        MemberNo, LoanNo, EntryDate, RegisterNo, ChalaaniNo, NaapiAddress,
        Map1, Map2, LoanBhibhagPramukh,
@@ -348,9 +346,9 @@ router.post('/', requirePermission('loannaapi.create'), wrap(async (req, res) =>
   const newId = result.insertId;
 
   try {
-    const approverIds = await usersWithPermission('loannaapi.approve', req.user.id, branchId);
+    const approverIds = await usersWithPermission(req.db, 'loannaapi.approve', req.user.id, branchId);
     if (approverIds.length > 0) {
-      await notify(approverIds, {
+      await notify(req.db, approverIds, {
         type: 'loannaapi.submitted',
         title: 'नयाँ नापी शाखा निवेदन प्रमाणीकरणका लागि पेश भयो',
         body: `सदस्य नं. ${MemberNo} (ऋण नं. ${LoanNo}, चलानी नं. ${ChalaaniNo}) को नापी शाखा निवेदन पेश गरिएको छ।`,
@@ -369,7 +367,7 @@ router.post('/', requirePermission('loannaapi.create'), wrap(async (req, res) =>
 
 // ── PUT /:id  –  Update record ───────────────────────────────────────────────
 router.put('/:id', requirePermission('loannaapi.edit'), wrap(async (req, res) => {
-  const [existing] = await pool.query('SELECT * FROM loannaapisakhaapplications WHERE id = ?', [req.params.id]);
+  const [existing] = await req.db.query('SELECT * FROM loannaapisakhaapplications WHERE id = ?', [req.params.id]);
   if (!existing[0]) return res.status(404).json({ message: 'विवरण फेला परेन।' });
 
   if (!inScope(req.user, existing[0])) {
@@ -406,7 +404,7 @@ router.put('/:id', requirePermission('loannaapi.edit'), wrap(async (req, res) =>
     LandArea2,
   } = req.body;
 
-  await pool.query(
+  await req.db.query(
     `UPDATE loannaapisakhaapplications
         SET MemberNo = ?, LoanNo = ?, EntryDate = ?, RegisterNo = ?, ChalaaniNo = ?, NaapiAddress = ?,
             Map1 = ?, Map2 = ?, LoanBhibhagPramukh = ?,
@@ -448,7 +446,7 @@ router.put('/:id', requirePermission('loannaapi.edit'), wrap(async (req, res) =>
 
 // ── POST /:id/approve  –  Approve record ─────────────────────────────────────
 router.post('/:id/approve', requirePermission('loannaapi.approve'), wrap(async (req, res) => {
-  const [existing] = await pool.query('SELECT * FROM loannaapisakhaapplications WHERE id = ?', [req.params.id]);
+  const [existing] = await req.db.query('SELECT * FROM loannaapisakhaapplications WHERE id = ?', [req.params.id]);
   if (!existing[0]) return res.status(404).json({ message: 'विवरण फेला परेन।' });
 
   if (!inScope(req.user, existing[0])) {
@@ -457,7 +455,7 @@ router.post('/:id/approve', requirePermission('loannaapi.approve'), wrap(async (
 
   const approverName = req.user.name || req.user.email;
 
-  await pool.query(
+  await req.db.query(
     `UPDATE loannaapisakhaapplications
         SET ApprovedStatus = 1,
             ApprovedBy = ?,
@@ -468,7 +466,7 @@ router.post('/:id/approve', requirePermission('loannaapi.approve'), wrap(async (
 
   if (existing[0].CreatedBy) {
     try {
-      await notify([existing[0].CreatedBy], {
+      await notify(req.db, [existing[0].CreatedBy], {
         type: 'loannaapi.approved',
         title: 'नापी शाखा निवेदन प्रमाणित भयो',
         body: `सदस्य नं. ${existing[0].MemberNo} (ऋण नं. ${existing[0].LoanNo}) को नापी शाखा निवेदन ${approverName} द्वारा प्रमाणित गरिएको छ।`,
@@ -489,14 +487,14 @@ router.post('/:id/approve', requirePermission('loannaapi.approve'), wrap(async (
 
 // ── DELETE /:id  –  Delete record ───────────────────────────────────────────
 router.delete('/:id', requirePermission('loannaapi.delete'), wrap(async (req, res) => {
-  const [existing] = await pool.query('SELECT * FROM loannaapisakhaapplications WHERE id = ?', [req.params.id]);
+  const [existing] = await req.db.query('SELECT * FROM loannaapisakhaapplications WHERE id = ?', [req.params.id]);
   if (!existing[0]) return res.status(404).json({ message: 'विवरण फेला परेन।' });
 
   if (!inScope(req.user, existing[0])) {
     return res.status(403).json({ message: 'तपाईंलाई यो शाखाको विवरण मेटाउने अधिकार छैन।' });
   }
 
-  await pool.query('DELETE FROM loannaapisakhaapplications WHERE id = ?', [req.params.id]);
+  await req.db.query('DELETE FROM loannaapisakhaapplications WHERE id = ?', [req.params.id]);
   res.json({ message: 'नापी शाखा निवेदन सफलतापूर्वक मेटाइयो।' });
 }));
 

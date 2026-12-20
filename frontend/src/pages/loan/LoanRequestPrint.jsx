@@ -8,7 +8,7 @@ import { convertToNepaliNumber } from '../../utils/NepaliConverter';
 import { calculateAgeFromNepaliDate } from '../../utils/CalcAge';
 import { convertToNepaliWords } from '../../utils/NumberToNepaliWordConverter';
 
-const IMG_URL = import.meta.env.VITE_IMG_URL;
+import AuthImage from '../../components/AuthImage';
 
 export default function LoanRequestPrint() {
   const { id } = useParams();
@@ -103,10 +103,11 @@ export default function LoanRequestPrint() {
               </div>
               <div className="mr-2 flex h-24 w-20 items-center justify-center overflow-hidden border border-gray-400 bg-gray-50">
                 {m?.PhotoIm ? (
-                  <img
-                    src={`${IMG_URL}/membership/photo/${m.PhotoIm}`}
+                  <AuthImage
+                    path={`/uploads/membership/photo/${m.PhotoIm}`}
                     alt="Photo"
                     className="h-full w-full object-cover"
+                    fallback={<span className="text-[10px] text-gray-400">फोटो</span>}
                   />
                 ) : (
                   <span className="text-[10px] text-gray-400">फोटो</span>

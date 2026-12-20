@@ -8,7 +8,7 @@ import { errorMessage } from '../../api/axios';
 import { membersApi } from '../../api/members';
 import { convertTextToNepaliNumbers as toNepali } from '../../utils/NepaliConverter';
 
-const IMG_URL = import.meta.env.VITE_IMG_URL;
+import AuthImage from '../../components/AuthImage';
 
 function Section({ title, children }) {
   return (
@@ -33,7 +33,7 @@ function Picture({ src, alt, empty }) {
     <div className="text-center">
       <div className="flex h-32 items-center justify-center overflow-hidden rounded-md border border-rule bg-paper">
         {src ? (
-          <img src={src} alt={alt} loading="lazy" className="h-full w-full object-contain" />
+          <AuthImage path={src} alt={alt} className="h-full w-full object-contain" />
         ) : (
           <span className="text-sm text-slate-500">{empty}</span>
         )}
@@ -184,8 +184,8 @@ export default function ViewMemberDetail() {
 
           <aside className="space-y-6">
             <section className="panel grid grid-cols-2 gap-4 p-5 lg:grid-cols-1">
-              <Picture src={m.PhotoIm && `${IMG_URL}/membership/photo/${m.PhotoIm}`} alt="फोटो" empty="Profile Photo" />
-              <Picture src={m.SignIm && `${IMG_URL}/membership/signature/${m.SignIm}`} alt="हस्ताक्षर" empty="Signature" />
+              <Picture src={m.PhotoIm && `/uploads/membership/photo/${m.PhotoIm}`} alt="फोटो" empty="Profile Photo" />
+              <Picture src={m.SignIm && `/uploads/membership/signature/${m.SignIm}`} alt="हस्ताक्षर" empty="Signature" />
             </section>
 
             <Section title="अन्य विवरण">

@@ -2,6 +2,8 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import AppLayout from './components/AppLayout';
 import Login from './pages/Login';
+import ClientIdPage from './pages/ClientIdPage';
+import { useTenant } from './context/TenantContext';
 import Dashboard from './pages/Dashboard';
 import DocumentList from './pages/DocumentList';
 import Approvals from './pages/Approvals';
@@ -75,8 +77,29 @@ import LoanAnalysis5cForm from './pages/loan/LoanAnalysis5cForm';
 import ViewLoanAnalysis5c from './pages/loan/ViewLoanAnalysis5c';
 import LoanAnalysis5cPrint from './pages/loan/LoanAnalysis5cPrint';
 
+function RequireTenant({ children }) {
+  const { tenant, verifying } = useTenant();
+  if (verifying) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-paper text-sm text-slate-600">
+        Verifying workspace…
+      </div>
+    );
+  }
+  return tenant ? children : <Navigate to="/client" replace />;
+}
+
 function RequireAuth({ children }) {
   const token = useSelector((s) => s.auth.token);
+  const { tenant, verifying } = useTenant();
+  if (verifying) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-paper text-sm text-slate-600">
+        Verifying workspace…
+      </div>
+    );
+  }
+  if (!tenant) return <Navigate to="/client" replace />;
   return token ? children : <Navigate to="/login" replace />;
 }
 
@@ -90,7 +113,8 @@ function Guard({ perm, children }) {
 export default function App() {
   return (
     <Routes>
-      <Route path="/login" element={<Login />} />
+      <Route path="/client" element={<ClientIdPage />} />
+      <Route path="/login" element={<RequireTenant><Login /></RequireTenant>} />
       <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
         <Route index element={<Dashboard />} />
 

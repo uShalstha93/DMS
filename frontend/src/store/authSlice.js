@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api, { errorMessage } from '../api/axios';
+import { disconnectSocket } from '../socket';
 
 const readUser = () => {
   try { return JSON.parse(localStorage.getItem('dms_user')); } catch { return null; }
@@ -26,6 +27,7 @@ const slice = createSlice({
       state.user = null;
       localStorage.removeItem('dms_token');
       localStorage.removeItem('dms_user');
+      disconnectSocket();
     },
   },
   extraReducers: (b) => {

@@ -1,10 +1,8 @@
 import { Router } from 'express';
-import { pool } from '../db.js';
-import { authenticate, canAccessAllBranches, requirePermission } from '../middleware/auth.js';
+import { canAccessAllBranches, requirePermission } from '../middleware/authTenant.js';
 import { notify, usersWithPermission } from '../utils/notify.js';
 
 const router = Router();
-router.use(authenticate);
 
 const BASE_SELECT = `
   SELECT d.*, b.name AS branch_name, b.code AS branch_code,
@@ -33,13 +31,13 @@ function scope(user) {
   return { where, params };
 }
 
-async function getDoc(id) {
-  const [rows] = await pool.query(`${BASE_SELECT} WHERE d.id = ?`, [id]);
+async function getDoc(db, id) {
+  const [rows] = await db.query(`${BASE_SELECT} WHERE d.id = ?`, [id]);
   return rows[0];
 }
 
-async function audit(documentId, userId, action, note = null) {
-  await pool.query('INSERT INTO document_audit (document_id, user_id, action, note) VALUES (?, ?, ?, ?)', [
+async function audit(db, documentId, userId, action, note = null) {
+  await db.query('INSERT INTO document_audit (document_id, user_id, action, note) VALUES (?, ?, ?, ?)', [
     documentId, userId, action, note,
   ]);
 }
@@ -70,7 +68,7 @@ router.get('/', async (req, res) => {
     const like = `%${req.query.q}%`;
     params.push(like, like, like);
   }
-  const [rows] = await pool.query(
+  const [rows] = await req.db.query(
     `${BASE_SELECT} ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY d.created_at DESC LIMIT 200`,
     params
   );
@@ -79,7 +77,7 @@ router.get('/', async (req, res) => {
 
 router.get('/stats', async (req, res) => {
   const { where, params } = scope(req.user);
-  const [rows] = await pool.query(
+  const [rows] = await req.db.query(
     `SELECT d.status, COUNT(*) AS n FROM documents d ${where.length ? 'WHERE ' + where.join(' AND ') : ''} GROUP BY d.status`,
     params
   );
@@ -89,9 +87,9 @@ router.get('/stats', async (req, res) => {
 });
 
 router.get('/:id', async (req, res) => {
-  const doc = await getDoc(req.params.id);
+  const doc = await getDoc(req.db, req.params.id);
   if (!doc || !canAccess(req.user, doc)) return res.status(404).json({ message: 'Document not found' });
-  const [history] = await pool.query(
+  const [history] = await req.db.query(
     `SELECT a.id, a.action, a.note, a.created_at, u.name AS user_name
        FROM document_audit a JOIN users u ON u.id = a.user_id
       WHERE a.document_id = ? ORDER BY a.id DESC`,
@@ -105,18 +103,18 @@ router.post('/', requirePermission('document.create'), async (req, res) => {
   const errors = validate(req.body);
   if (Object.keys(errors).length) return res.status(422).json({ message: 'Check the highlighted fields', errors });
 
-  const [result] = await pool.query(
+  const [result] = await req.db.query(
     `INSERT INTO documents (doc_no, loan_account_no, customer_name, loan_type, loan_amount, interest_rate,
                             tenure_months, purpose, remarks, branch_id, created_by)
      VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [...pick(req.body), req.user.branch.id, req.user.id]
   );
   const id = result.insertId;
-  await pool.query("UPDATE documents SET doc_no = CONCAT('DOC-', LPAD(id, 6, '0')) WHERE id = ?", [id]);
-  await audit(id, req.user.id, 'SUBMITTED');
+  await req.db.query("UPDATE documents SET doc_no = CONCAT('DOC-', LPAD(id, 6, '0')) WHERE id = ?", [id]);
+  await audit(req.db, id, req.user.id, 'SUBMITTED');
 
-  const doc = await getDoc(id);
-  await notify(await usersWithPermission('document.approve', req.user.id, doc.branch_id), {
+  const doc = await getDoc(req.db, id);
+  await notify(req.db, await usersWithPermission(req.db, 'document.approve', req.user.id, doc.branch_id), {
     type: 'document.submitted',
     title: 'New document to verify',
     body: `${doc.doc_no} for ${doc.customer_name} was entered by ${req.user.name} (${doc.branch_name})`,
@@ -127,32 +125,32 @@ router.post('/', requirePermission('document.create'), async (req, res) => {
 
 // Creator fixes a rejected document and sends it back for verification
 router.put('/:id', requirePermission('document.create'), async (req, res) => {
-  const doc = await getDoc(req.params.id);
+  const doc = await getDoc(req.db, req.params.id);
   if (!doc || doc.created_by !== req.user.id) return res.status(404).json({ message: 'Document not found' });
   if (doc.status !== 'REJECTED') return res.status(409).json({ message: 'Only rejected documents can be edited' });
 
   const errors = validate(req.body);
   if (Object.keys(errors).length) return res.status(422).json({ message: 'Check the highlighted fields', errors });
 
-  await pool.query(
+  await req.db.query(
     `UPDATE documents SET loan_account_no=?, customer_name=?, loan_type=?, loan_amount=?, interest_rate=?,
             tenure_months=?, purpose=?, remarks=?, status='PENDING',
             reviewed_by=NULL, reviewed_at=NULL, review_note=NULL
       WHERE id = ?`,
     [...pick(req.body), doc.id]
   );
-  await audit(doc.id, req.user.id, 'RESUBMITTED');
-  await notify(await usersWithPermission('document.approve', req.user.id, doc.branch_id), {
+  await audit(req.db, doc.id, req.user.id, 'RESUBMITTED');
+  await notify(req.db, await usersWithPermission(req.db, 'document.approve', req.user.id, doc.branch_id), {
     type: 'document.submitted',
     title: 'Document resubmitted',
     body: `${doc.doc_no} was corrected by ${req.user.name}`,
     link: `/documents/${doc.id}`,
   });
-  res.json({ document: await getDoc(doc.id) });
+  res.json({ document: await getDoc(req.db, doc.id) });
 });
 
 async function review(req, res, status) {
-  const doc = await getDoc(req.params.id);
+  const doc = await getDoc(req.db, req.params.id);
   // A reviewer can only act on documents they are allowed to see (their own branch)
   if (!doc || !canAccess(req.user, doc)) return res.status(404).json({ message: 'Document not found' });
   if (doc.status !== 'PENDING') return res.status(409).json({ message: 'This document has already been reviewed' });
@@ -161,17 +159,17 @@ async function review(req, res, status) {
   const note = req.body?.note?.trim() || null;
   if (status === 'REJECTED' && !note) return res.status(422).json({ message: 'Add a note explaining the rejection' });
 
-  await pool.query('UPDATE documents SET status=?, reviewed_by=?, reviewed_at=NOW(), review_note=? WHERE id=?', [
+  await req.db.query('UPDATE documents SET status=?, reviewed_by=?, reviewed_at=NOW(), review_note=? WHERE id=?', [
     status, req.user.id, note, doc.id,
   ]);
-  await audit(doc.id, req.user.id, status, note);
-  await notify([doc.created_by], {
+  await audit(req.db, doc.id, req.user.id, status, note);
+  await notify(req.db, [doc.created_by], {
     type: status === 'APPROVED' ? 'document.approved' : 'document.rejected',
     title: status === 'APPROVED' ? 'Document approved' : 'Document rejected',
     body: `${doc.doc_no} was ${status.toLowerCase()} by ${req.user.name}${note ? `: ${note}` : ''}`,
     link: `/documents/${doc.id}`,
   });
-  res.json({ document: await getDoc(doc.id) });
+  res.json({ document: await getDoc(req.db, doc.id) });
 }
 
 router.post('/:id/approve', requirePermission('document.approve'), (req, res) => review(req, res, 'APPROVED'));
@@ -179,13 +177,13 @@ router.post('/:id/reject', requirePermission('document.approve'), (req, res) => 
 
 // Only approved documents can be printed. The print is logged before the browser dialog opens.
 router.post('/:id/print', requirePermission('document.print'), async (req, res) => {
-  const doc = await getDoc(req.params.id);
+  const doc = await getDoc(req.db, req.params.id);
   if (!doc || !canAccess(req.user, doc)) return res.status(404).json({ message: 'Document not found' });
   if (doc.status !== 'APPROVED') return res.status(403).json({ message: 'Only approved documents can be printed' });
 
-  await pool.query('UPDATE documents SET print_count = print_count + 1, last_printed_at = NOW() WHERE id = ?', [doc.id]);
-  await audit(doc.id, req.user.id, 'PRINTED');
-  res.json({ document: await getDoc(doc.id) });
+  await req.db.query('UPDATE documents SET print_count = print_count + 1, last_printed_at = NOW() WHERE id = ?', [doc.id]);
+  await audit(req.db, doc.id, req.user.id, 'PRINTED');
+  res.json({ document: await getDoc(req.db, doc.id) });
 });
 
 export default router;
