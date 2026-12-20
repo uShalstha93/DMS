@@ -325,6 +325,7 @@ CREATE TABLE IF NOT EXISTS `dhitojamanidetail` (
   `MemberNo` varchar(255) DEFAULT NULL,
   `LoanNo` varchar(255) DEFAULT NULL,
   `DhitoPerson` varchar(255) DEFAULT NULL,
+  `DhitoPersonRelation` varchar(100) DEFAULT NULL,
   `DhitoFather` varchar(255) DEFAULT NULL,
   `DhitoSpouse` varchar(255) DEFAULT NULL,
   `DhitoType` varchar(255) DEFAULT NULL,

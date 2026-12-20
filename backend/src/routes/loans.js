@@ -516,14 +516,15 @@ router.post('/', requirePermission('loan.create'), wrap(async (req, res) => {
       for (const item of body.dhitoItems) {
         await conn.query(
           `INSERT INTO dhitojamanidetail
-             (MemberNo, LoanNo, DhitoPerson, DhitoFather, DhitoSpouse,
+             (MemberNo, LoanNo, DhitoPerson, DhitoPersonRelation, DhitoFather, DhitoSpouse,
               DhitoType, DhitoProvince, DhitoDistrict, DhitoVDCMUN,
               DhitoWardNo, DhitoBlockNo, DhitoKittaNo, DhitoArea, Remarks, BranchID)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             body.MemberNo          || null,
             loanNo,
             item.DhitoPerson       || null,
+            item.DhitoPersonRelation || null,
             item.DhitoFather       || null,
             item.DhitoSpouse       || null,
             item.DhitoType         || null,
@@ -664,14 +665,15 @@ router.put('/:loanNo', requirePermission('loan.edit'), wrap(async (req, res) => 
       for (const item of body.dhitoItems) {
         await conn.query(
           `INSERT INTO dhitojamanidetail
-             (MemberNo, LoanNo, DhitoPerson, DhitoFather, DhitoSpouse,
+             (MemberNo, LoanNo, DhitoPerson, DhitoPersonRelation, DhitoFather, DhitoSpouse,
               DhitoType, DhitoProvince, DhitoDistrict, DhitoVDCMUN,
               DhitoWardNo, DhitoBlockNo, DhitoKittaNo, DhitoArea, Remarks, BranchID)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             body.MemberNo || loan.MemberNo || null,
             loan.LoanNo,
             item.DhitoPerson    || null,
+            item.DhitoPersonRelation || null,
             item.DhitoFather    || null,
             item.DhitoSpouse    || null,
             item.DhitoType      || null,

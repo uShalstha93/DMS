@@ -73,7 +73,7 @@ const schema = Yup.object().shape({
 
 // ── Blank templates ───────────────────────────────────────────────────────────
 const blankDhito = () => ({
-  DhitoPerson: '', DhitoFather: '', DhitoSpouse: '',
+  DhitoPerson: '', DhitoPersonRelation: '', DhitoFather: '', DhitoSpouse: '',
   DhitoType: '', DhitoProvince: '', DhitoDistrict: '', DhitoVDCMUN: '',
   DhitoWardNo: '', DhitoBlockNo: '', DhitoKittaNo: '', DhitoArea: '', Remarks: '',
 });
@@ -537,6 +537,18 @@ function DhitoItemRow({ item, idx, handleChange, setFieldValue, remove }) {
           />
         </div>
         <div>
+          <label className="label">ऋणीसँगको नाता</label>
+          <NepaliInput
+            id={`dhitoItems[${idx}].DhitoPersonRelation`}
+            name={`dhitoItems[${idx}].DhitoPersonRelation`}
+            mode="unicode"
+            placeholder="ऋणीसँगको नाता"
+            value={item.DhitoPersonRelation ?? ''}
+            onChange={handleChange}
+            className={`field ${NI}`}
+          />
+        </div>
+        <div>
           <label className="label">बुबाको नाम</label>
           <NepaliInput
             id={`dhitoItems[${idx}].DhitoFather`}
@@ -560,6 +572,10 @@ function DhitoItemRow({ item, idx, handleChange, setFieldValue, remove }) {
             className={`field ${NI}`}
           />
         </div>
+      </div>
+
+      {/* Address Dropdowns */}
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <label className="label">धितोको प्रकार</label>
           <NepaliInput
@@ -572,10 +588,7 @@ function DhitoItemRow({ item, idx, handleChange, setFieldValue, remove }) {
             className={`field ${NI}`}
           />
         </div>
-      </div>
 
-      {/* Address Dropdowns */}
-      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <label className="label">प्रदेश</label>
           <select
@@ -631,7 +644,10 @@ function DhitoItemRow({ item, idx, handleChange, setFieldValue, remove }) {
             ))}
           </select>
         </div>
+      </div>
 
+      {/* Property / Land Details */}
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <label className="label">वडा नं.</label>
           <NepaliInput
@@ -644,10 +660,6 @@ function DhitoItemRow({ item, idx, handleChange, setFieldValue, remove }) {
             className={`field ${NI}`}
           />
         </div>
-      </div>
-
-      {/* Property / Land Details */}
-      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <label className="label">ब्लक नं.</label>
           <NepaliInput

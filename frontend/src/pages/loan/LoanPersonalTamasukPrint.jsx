@@ -1,3 +1,4 @@
+import { Loader2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Printer } from 'lucide-react';
@@ -24,7 +25,7 @@ export default function LoanPersonalTamasukPrint() {
     window.print();
   };
 
-  if (loading) return <p className="p-4 text-sm text-slate-500">लोड हुँदैछ...</p>;
+  if (loading) return <p className="flex items-center gap-2 p-4 text-sm text-slate-500"><Loader2 className="size-4 animate-spin" />Processing...</p>;
   if (error || !data)
     return <p className="p-4 text-sm text-stamp">{error || 'डाटा फेला परेन।'}</p>;
 

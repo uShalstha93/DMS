@@ -52,7 +52,7 @@ function buildDefaultRemarks({
   const bName = BorrowerName || '________________';
   const fMarks = convertToNepaliNumber(formatScoreNum(FullMarks || 100));
   const tScore = convertToNepaliNumber(formatScoreNum(TotalScore || 0));
-  const rel = CollateralOwnerRelation || 'बाबु';
+  const rel = CollateralOwnerRelation || '__________';
   const owner = CollateralOwnerName || '________________';
   const purpose = LoanPurpose || 'घरायसी प्रयोजन';
   return `शेयर सदस्य नम्बर ${mNo} का ${bName} को ऋण मापन प्रतिवेदन हेर्दा निजले कूल स्कोर ${fMarks} मा ${tScore} स्कोर प्राप्त गर्नुभएको छ । निजको ${rel} श्री ${owner} नाममा रहेको जग्गा राखी ${purpose} को लागि ऋण लिन लाग्नुभएको हुँदा निजको जग्गा धितो ऋण माग निवेदन सिफारिसको लागि पेश गर्दैछु ।`;
@@ -83,7 +83,7 @@ export default function LoanAnalysis5cForm() {
     BorrowerName: '',
     LoanPurpose: '',
     LoanAmount: '',
-    CollateralOwnerRelation: 'बाबु',
+    CollateralOwnerRelation: '',
     CollateralOwnerName: '',
     ScoresJson: createDefaultScores(),
     Remarks: '',
@@ -117,7 +117,7 @@ export default function LoanAnalysis5cForm() {
               BorrowerName: a.BorrowerName || data.member?.FullName || '',
               LoanPurpose: a.LoanPurpose || data.loan?.LoanPurpose || '',
               LoanAmount: a.LoanAmount || data.loan?.LoanAmount || '',
-              CollateralOwnerRelation: a.CollateralOwnerRelation || 'बाबु',
+              CollateralOwnerRelation: a.CollateralOwnerRelation || '',
               CollateralOwnerName: a.CollateralOwnerName || '',
               ScoresJson: { ...createDefaultScores(), ...(a.ScoresJson || {}) },
               Remarks: a.Remarks || '',
@@ -155,6 +155,8 @@ export default function LoanAnalysis5cForm() {
       BorrowerName: '',
       LoanPurpose: '',
       LoanAmount: '',
+      CollateralOwnerRelation: '',
+      CollateralOwnerName: '',
     });
     setLoans([]);
 
@@ -168,7 +170,8 @@ export default function LoanAnalysis5cForm() {
           ...prev,
           MemberNo: memberNo,
           BorrowerName: res.member.FullName || '',
-          CollateralOwnerName: res.member.FatherName || '',
+          CollateralOwnerRelation: '',
+          CollateralOwnerName: '',
         }));
       }
     } catch (err) {
@@ -194,9 +197,10 @@ export default function LoanAnalysis5cForm() {
       const loanOfficer = staffs.find((s) => s.post?.includes('ऋण बिभाग प्रमुख') || s.post?.includes('ऋण विभाग प्रमुख'))?.name;
       const manager = staffs.find((s) => s.post?.includes('व्यवस्थापक'))?.name;
 
-      const firstDhito = dhitos[0] || {};
-      const ownerName = firstDhito.OwnerName || firstDhito.JaggaDhani || mem.FatherName || '';
-      const ownerRelation = firstDhito.OwnerRelation || 'बाबु';
+      const landDhito =
+        dhitos.find((dhito) => String(dhito.DhitoType || '').trim().includes('जग्गा')) || {};
+      const ownerName = landDhito.DhitoPerson || landDhito.OwnerName || landDhito.JaggaDhani || '';
+      const ownerRelation = landDhito.DhitoPersonRelation || landDhito.OwnerRelation || '';
 
       const borrowerName = mem.FullName || currentValues.BorrowerName || '';
       const loanPurpose = loan.LoanPurpose || loan.LoanType || currentValues.LoanPurpose || '';
@@ -235,7 +239,7 @@ export default function LoanAnalysis5cForm() {
   if (loadingInit) {
     return (
       <div className="flex h-64 items-center justify-center text-sm text-slate-500">
-        <Loader2 className="mr-2 size-5 animate-spin text-brand-600" /> लोड हुँदैछ...
+        <Loader2 className="mr-2 size-5 animate-spin text-brand-600" /> Processing...
       </div>
     );
   }
@@ -350,7 +354,7 @@ export default function LoanAnalysis5cForm() {
           return (
             <Form className="space-y-6">
               {/* Organization Header Banner */}
-              {enterprise?.CompanyName && (
+              {/* {enterprise?.CompanyName && (
                 <div className="rounded-xl border border-slate-200 bg-white px-6 py-4 text-center shadow-sm">
                   <h2 className="text-lg font-bold text-slate-900">{enterprise.CompanyName}</h2>
                   <p className="text-xs text-slate-600">
@@ -364,7 +368,7 @@ export default function LoanAnalysis5cForm() {
                     {enterprise.registerno ? ` | दर्ता नं: ${enterprise.registerno}` : ''}
                   </div>
                 </div>
-              )}
+              )} */}
 
               {/* ── Section 1: Member & Loan Selection ── */}
               <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -406,7 +410,7 @@ export default function LoanAnalysis5cForm() {
                       className="field"
                     >
                       <option value="">
-                        {loadingLoans ? 'लोड हुँदैछ...' : '-- ऋण नं. छान्नुहोस् --'}
+                        {loadingLoans ? 'Processing...' : '-- ऋण नं. छान्नुहोस् --'}
                       </option>
                       {loans.map((l) => (
                         <option key={l.LoanNo} value={l.LoanNo}>
@@ -424,6 +428,7 @@ export default function LoanAnalysis5cForm() {
                     <NepaliCalendar
                       value={values.EntryDate}
                       onChange={(date) => setFieldValue('EntryDate', date)}
+                      width={180}
                     />
                   </div>
 
@@ -574,11 +579,10 @@ export default function LoanAnalysis5cForm() {
                                       <button
                                         type="button"
                                         onClick={() => updateScore(item.key, opt.value)}
-                                        className={`w-full rounded-md border py-1.5 text-sm font-bold transition-all ${
-                                          selected
-                                            ? activeStyle
-                                            : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400 hover:bg-slate-50'
-                                        }`}
+                                        className={`w-full rounded-md border py-1.5 text-sm font-bold transition-all ${selected
+                                          ? activeStyle
+                                          : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400 hover:bg-slate-50'
+                                          }`}
                                       >
                                         {opt.label}
                                       </button>
@@ -589,11 +593,10 @@ export default function LoanAnalysis5cForm() {
                                   <button
                                     type="button"
                                     onClick={() => updateScore(item.key, isNA ? null : 'NA')}
-                                    className={`w-full rounded-md border py-1.5 text-xs font-medium transition-all ${
-                                      isNA
-                                        ? 'border-slate-700 bg-slate-700 text-white'
-                                        : 'border-slate-200 bg-white text-slate-400 hover:bg-slate-100 hover:text-slate-600'
-                                    }`}
+                                    className={`w-full rounded-md border py-1.5 text-xs font-medium transition-all ${isNA
+                                      ? 'border-slate-700 bg-slate-700 text-white'
+                                      : 'border-slate-200 bg-white text-slate-400 hover:bg-slate-100 hover:text-slate-600'
+                                      }`}
                                     title="असान्दर्भिक (N/A)"
                                   >
                                     N/A
@@ -742,7 +745,7 @@ export default function LoanAnalysis5cForm() {
                     </button>
                   </div>
                   <textarea
-                    rows={3}
+                    rows={4}
                     value={values.Remarks}
                     onChange={(e) => {
                       setRemarksManuallyEdited(true);
@@ -763,7 +766,7 @@ export default function LoanAnalysis5cForm() {
                         <NepaliInput
                           value={values.RecommenderName}
                           onChange={(e) => setFieldValue('RecommenderName', getVal(e))}
-                          className="field"
+                          className="field h-9 text-sm"
                         />
                       </div>
                       <div>
@@ -771,7 +774,7 @@ export default function LoanAnalysis5cForm() {
                         <NepaliInput
                           value={values.RecommenderPost}
                           onChange={(e) => setFieldValue('RecommenderPost', getVal(e))}
-                          className="field"
+                          className="field h-9 text-sm"
                         />
                       </div>
                       <div>
@@ -793,7 +796,7 @@ export default function LoanAnalysis5cForm() {
                         <NepaliInput
                           value={values.ApproverName}
                           onChange={(e) => setFieldValue('ApproverName', getVal(e))}
-                          className="field"
+                          className="field h-9 text-sm"
                         />
                       </div>
                       <div>
@@ -801,7 +804,7 @@ export default function LoanAnalysis5cForm() {
                         <NepaliInput
                           value={values.ApproverPost}
                           onChange={(e) => setFieldValue('ApproverPost', getVal(e))}
-                          className="field"
+                          className="field h-9 text-sm"
                         />
                       </div>
                       <div>
@@ -827,7 +830,7 @@ export default function LoanAnalysis5cForm() {
                   className="btn-primary inline-flex items-center gap-2"
                 >
                   {isSubmitting ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
-                  {isEdit ? 'अद्यावधिक गर्नुहोस्' : 'सुरक्षित गर्नुहोस् (Save)'}
+                  {isEdit ? 'अद्यावधिक गर्नुहोस्' : 'सुरक्षित गर्नुहोस्'}
                 </button>
               </div>
             </Form>

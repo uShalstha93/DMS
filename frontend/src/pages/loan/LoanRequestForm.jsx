@@ -269,7 +269,7 @@ export default function LoanRequestForm() {
     }
   };
 
-  if (loading) return <p className="p-4 text-sm text-slate-500">लोड हुँदैछ...</p>;
+  if (loading) return <p className="flex items-center gap-2 p-4 text-sm text-slate-500"><Loader2 className="size-4 animate-spin" />Processing...</p>;
 
   return (
     <>
@@ -628,14 +628,23 @@ export default function LoanRequestForm() {
                     </div>
                     <div>
                       <label className="label text-xs">नियमित बचत</label>
-                      <NepaliInput
+                      <select
                         name="regularSaving"
-                        mode="unicode"
-                        placeholder="अवस्था"
                         value={values.regularSaving}
                         onChange={handleChange}
                         className="field !text-[14px] h-10"
-                      />
+                      >
+                        <option value="">छान्नुहोस्</option>
+                        {values.regularSaving &&
+                          values.regularSaving !== 'नियमित' &&
+                          values.regularSaving !== 'अनियमित' &&
+                          values.regularSaving !== 'ठिकै' && (
+                            <option value={values.regularSaving}>{values.regularSaving}</option>
+                          )}
+                        <option value="नियमित">नियमित</option>
+                        <option value="अनियमित">अनियमित</option>
+                        <option value="ठिकै">ठिकै</option>
+                      </select>
                     </div>
                   </div>
                 </div>

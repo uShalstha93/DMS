@@ -1,3 +1,4 @@
+import { Loader2 } from 'lucide-react';
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -61,7 +62,7 @@ export default function ViewLoanRequest() {
     }
   };
 
-  if (loading) return <p className="p-4 text-sm text-slate-500">लोड हुँदैछ...</p>;
+  if (loading) return <p className="flex items-center gap-2 p-4 text-sm text-slate-500"><Loader2 className="size-4 animate-spin" />Processing...</p>;
   if (!data) return <p className="p-4 text-sm text-stamp">विवरण फेला परेन।</p>;
 
   const { request: r, member: m, loan: l, dhitoDetail: d, dhitoList = [], enterprise: ent, branch: b, staffs } = data;

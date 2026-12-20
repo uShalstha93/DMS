@@ -172,7 +172,7 @@ export default function LoanRulesForm() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20 text-slate-500">
-        <Loader2 className="size-6 animate-spin mr-2" /> लोड हुँदैछ...
+        <Loader2 className="size-6 animate-spin mr-2" /> Processing...
       </div>
     );
   }

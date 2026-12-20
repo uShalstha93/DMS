@@ -1,3 +1,4 @@
+import { Loader2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -125,7 +126,7 @@ export default function LoanMalpotList() {
               {loading ? (
                 <tr>
                   <td colSpan={allBranches ? 9 : 8} className="p-8 text-center text-slate-400">
-                    लोड हुँदैछ...
+                    <span className="inline-flex items-center gap-2"><Loader2 className="size-4 animate-spin" />Processing...</span>
                   </td>
                 </tr>
               ) : slice.length === 0 ? (

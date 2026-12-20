@@ -90,9 +90,8 @@ export default function ViewLoanDetail() {
       {message.text && (
         <p
           role="alert"
-          className={`mb-4 rounded-md px-3 py-2 text-sm ${
-            message.type === 'ok' ? 'bg-ledger-tint text-ledger-dark' : 'bg-stamp-tint text-stamp'
-          }`}
+          className={`mb-4 rounded-md px-3 py-2 text-sm ${message.type === 'ok' ? 'bg-ledger-tint text-ledger-dark' : 'bg-stamp-tint text-stamp'
+            }`}
         >
           {message.text}
         </p>
@@ -171,6 +170,7 @@ export default function ViewLoanDetail() {
                       <p className="mb-2 text-xs font-semibold uppercase text-slate-500">धितो #{i + 1}</p>
                       <dl>
                         <Item label="धितोको व्यक्ति">{d.DhitoPerson}</Item>
+                        <Item label="ऋणीसँगको नाता">{d.DhitoPersonRelation}</Item>
                         <Item label="बुबाको नाम">{d.DhitoFather}</Item>
                         <Item label="पति/पत्नीको नाम">{d.DhitoSpouse}</Item>
                         <Item label="धितोको प्रकार">{d.DhitoType}</Item>

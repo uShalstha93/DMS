@@ -1,3 +1,4 @@
+import { Loader2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -45,7 +46,7 @@ export default function ViewLoanNaapiSakha() {
     }
   };
 
-  if (loading) return <p className="p-4 text-sm text-slate-500">लोड हुँदैछ...</p>;
+  if (loading) return <p className="flex items-center gap-2 p-4 text-sm text-slate-500"><Loader2 className="size-4 animate-spin" />Processing...</p>;
   if (message.type === 'error' && !data) return <p className="p-4 text-sm text-stamp">{message.text}</p>;
   if (!data) return null;
 

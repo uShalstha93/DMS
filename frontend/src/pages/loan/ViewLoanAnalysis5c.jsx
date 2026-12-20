@@ -1,3 +1,4 @@
+import { Loader2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -56,7 +57,7 @@ export default function ViewLoanAnalysis5c() {
     }
   };
 
-  if (loading) return <p className="p-4 text-sm text-slate-500">लोड हुँदैछ...</p>;
+  if (loading) return <p className="flex items-center gap-2 p-4 text-sm text-slate-500"><Loader2 className="size-4 animate-spin" />Processing...</p>;
   if (message.type === 'error' && !data) return <p className="p-4 text-sm text-stamp">{message.text}</p>;
   if (!data) return null;
 
@@ -150,6 +151,24 @@ export default function ViewLoanAnalysis5c() {
               <StatusBadge status={isApproved ? 'APPROVED' : 'PENDING'} />
             </div>
 
+            {/* Audit Footer */}
+            <div className="text-[11px] text-slate-500 space-y-1">
+              <div>
+                दर्ता गर्ने प्रयोगकर्ता:{' '}
+                <span className="font-medium text-slate-700">{a.CreatedByName || '—'}</span>
+              </div>
+              {a.branch_name && (
+                <div>
+                  शाखा: <span className="font-medium text-slate-700">{a.branch_name}</span>
+                </div>
+              )}
+              {a.Created_at && (
+                <div>
+                  सिर्जना मिति: <span className="font-medium text-slate-700">{formatDate(a.Created_at)}</span>
+                </div>
+              )}
+            </div>
+
             {isApproved ? (
               <div className="space-y-2 text-xs text-slate-600">
                 <div className="flex items-center gap-2 text-emerald-700 font-medium">
@@ -168,15 +187,6 @@ export default function ViewLoanAnalysis5c() {
                     <span className="font-semibold text-slate-800">{formatDate(a.ApprovedAt)}</span>
                   </div>
                 )}
-
-                <div className="pt-2">
-                  <Link
-                    to={`/loan/analysis5c/${id}/print`}
-                    className="btn-primary w-full justify-center"
-                  >
-                    <Printer className="size-4" /> A4 प्रिन्ट गर्नुहोस्
-                  </Link>
-                </div>
               </div>
             ) : (
               <div className="space-y-3 text-xs text-slate-600">
@@ -226,24 +236,6 @@ export default function ViewLoanAnalysis5c() {
                 )}
               </div>
             )}
-
-            {/* Audit Footer */}
-            <div className="border-t border-slate-100 pt-3 text-[11px] text-slate-500 space-y-1">
-              <div>
-                दर्ता गर्ने प्रयोगकर्ता:{' '}
-                <span className="font-medium text-slate-700">{a.CreatedByName || '—'}</span>
-              </div>
-              {a.branch_name && (
-                <div>
-                  शाखा: <span className="font-medium text-slate-700">{a.branch_name}</span>
-                </div>
-              )}
-              {a.Created_at && (
-                <div>
-                  सिर्जना मिति: <span className="font-medium text-slate-700">{formatDate(a.Created_at)}</span>
-                </div>
-              )}
-            </div>
           </div>
         </div>
       </div>
