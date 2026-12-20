@@ -188,12 +188,12 @@ export default function LoanAnalysis5cList() {
                         <div className="inline-flex items-center gap-1.5">
                           <Link
                             to={`/loan/analysis5c/${row.id}`}
-                            className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                            className="inline-flex items-center gap-1 font-medium text-ledger hover:underline"
                             title="हेर्नुहोस्"
                           >
-                            <Eye className="size-3.5" /> हेर्नुहोस्
+                            <Eye size={13} /> View
                           </Link>
-                          {row.can_edit && (
+                          {/* {row.can_edit && (
                             <Link
                               to={`/loan/analysis5c/edit/${row.id}`}
                               className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
@@ -201,14 +201,13 @@ export default function LoanAnalysis5cList() {
                             >
                               <Edit className="size-3.5" />
                             </Link>
-                          )}
+                          )} */}
                           {row.ApprovedStatus === 1 && (
                             <Link
                               to={`/loan/analysis5c/${row.id}/print`}
-                              className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100"
-                              title="प्रिन्ट गर्नुहोस्"
+                              className="inline-flex items-center gap-1 font-medium text-ink hover:text-ledger hover:underline"
                             >
-                              <Printer className="size-3.5" /> प्रिन्ट
+                              <Printer size={13} /> Print
                             </Link>
                           )}
                         </div>
