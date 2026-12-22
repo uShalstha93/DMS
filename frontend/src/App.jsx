@@ -48,10 +48,6 @@ import LoanPariwarikSwikritiList from './pages/loan/LoanPariwarikSwikritiList';
 import LoanPariwarikSwikritiForm from './pages/loan/LoanPariwarikSwikritiForm';
 import ViewLoanPariwarikSwikriti from './pages/loan/ViewLoanPariwarikSwikriti';
 import LoanPariwarikSwikritiPrint from './pages/loan/LoanPariwarikSwikritiPrint';
-import LoanBektigatJamaniList from './pages/loan/LoanBektigatJamaniList';
-import LoanBektigatJamaniForm from './pages/loan/LoanBektigatJamaniForm';
-import ViewLoanBektigatJamani from './pages/loan/ViewLoanBektigatJamani';
-import LoanBektigatJamaniPrint from './pages/loan/LoanBektigatJamaniPrint';
 import LoanDhitoTamasukList from './pages/loan/LoanDhitoTamasukList';
 import LoanDhitoTamasukForm from './pages/loan/LoanDhitoTamasukForm';
 import ViewLoanDhitoTamasuk from './pages/loan/ViewLoanDhitoTamasuk';
@@ -178,14 +174,6 @@ export default function App() {
         <Route path="loan/pariwarik-swikriti/:id/edit" element={<Guard perm="loanpariwarikswikriti.edit"><LoanPariwarikSwikritiForm /></Guard>} />
         <Route path="loan/pariwarik-swikriti/:id/print" element={<Guard perm="loanpariwarikswikriti.view"><LoanPariwarikSwikritiPrint /></Guard>} />
         <Route path="loan/pariwarik-swikriti/print/:id" element={<Guard perm="loanpariwarikswikriti.view"><LoanPariwarikSwikritiPrint /></Guard>} />
-
-        <Route path="loan/bektigat-jamani" element={<Guard perm="loanbektigatjamani.view"><LoanBektigatJamaniList /></Guard>} />
-        <Route path="loan/bektigat-jamani/new" element={<Guard perm="loanbektigatjamani.create"><LoanBektigatJamaniForm /></Guard>} />
-        <Route path="loan/bektigat-jamani/edit/:id" element={<Guard perm="loanbektigatjamani.edit"><LoanBektigatJamaniForm /></Guard>} />
-        <Route path="loan/bektigat-jamani/:id" element={<Guard perm="loanbektigatjamani.view"><ViewLoanBektigatJamani /></Guard>} />
-        <Route path="loan/bektigat-jamani/:id/edit" element={<Guard perm="loanbektigatjamani.edit"><LoanBektigatJamaniForm /></Guard>} />
-        <Route path="loan/bektigat-jamani/:id/print" element={<Guard perm="loanbektigatjamani.view"><LoanBektigatJamaniPrint /></Guard>} />
-        <Route path="loan/bektigat-jamani/print/:id" element={<Guard perm="loanbektigatjamani.view"><LoanBektigatJamaniPrint /></Guard>} />
 
         <Route path="loan/dhito-tamasuk" element={<Guard perm="loandhitotamasuk.view"><LoanDhitoTamasukList /></Guard>} />
         <Route path="loan/dhito-tamasuk/new" element={<Guard perm="loandhitotamasuk.create"><LoanDhitoTamasukForm /></Guard>} />

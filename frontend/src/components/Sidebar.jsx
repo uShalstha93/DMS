@@ -34,9 +34,18 @@ const GROUPS = [
           { to: '/loan/pratigya', label: 'Loan Pratigya', perm: 'loanpratigya.view' },
           { to: '/loan/manjurinaama', label: 'Manjuri Naama', perm: 'loanmanjurinaama.view' },
           { to: '/loan/pariwarik-swikriti', label: 'Pariwarik Swikriti', perm: 'loanpariwarikswikriti.view' },
-          { to: '/loan/bektigat-jamani', label: 'Bektigat Jamani', perm: 'loanbektigatjamani.view' },
-          { to: '/loan/dhito-tamasuk', label: 'Dhito Tamasuk', perm: 'loandhitotamasuk.view' },
-          { to: '/loan/personal-tamasuk', label: 'Personal Tamasuk', perm: 'loanpersonaltamasuk.view' },
+          {
+            label: 'Bektigat Jamani',
+            children: [
+              { to: '/loan/personal-tamasuk', label: 'Personal Tamasuk', perm: 'loanpersonaltamasuk.view' },
+            ],
+          },
+          {
+            label: 'Dhito Jamani',
+            children: [
+              { to: '/loan/dhito-tamasuk', label: 'Dhito Tamasuk', perm: 'loandhitotamasuk.view' },
+            ],
+          },
           { to: '/loan/purpose', label: 'Purpose Of Loan', perm: 'loanpurpose.view' },
           { to: '/loan/malpot-application', label: 'Malpot Application', perm: 'loanmalpot.view' },
           { to: '/loan/naapi-saakha', label: 'Naapi Saakha', perm: 'loannaapi.view' },
@@ -72,7 +81,10 @@ const rowClass = (active) =>
 
 // A menu item that expands to show its sub-items
 function SubMenu({ item, pathname, permissions, onClose }) {
-  const children = item.children.filter((c) => !c.perm || permissions.includes(c.perm));
+  const children = item.children.filter((c) => {
+    if (c.children) return c.children.some((child) => !child.perm || permissions.includes(child.perm));
+    return !c.perm || permissions.includes(c.perm);
+  });
   const inside = pathname === item.base || pathname.startsWith(`${item.base}/`);
   const [open, setOpen] = useState(inside);
   const Icon = item.icon;
@@ -100,14 +112,59 @@ function SubMenu({ item, pathname, permissions, onClose }) {
 
       {open && (
         <ul id={id} className="ml-[21px] mt-0.5 space-y-0.5 border-l border-ink-line pl-3">
+          {children.map((c) =>
+            c.children ? (
+              <NestedMenu key={c.label} item={c} pathname={pathname} permissions={permissions} onClose={onClose} />
+            ) : (
+              <li key={c.to}>
+                <NavLink
+                  to={c.to}
+                  onClick={onClose}
+                  className={({ isActive }) =>
+                    `block rounded-md px-3 py-1.5 text-sm transition-colors ${isActive ? 'bg-ink-soft font-medium text-white' : 'text-slate-300 hover:bg-ink-soft hover:text-white'
+                    }`
+                  }
+                >
+                  {c.label}
+                </NavLink>
+              </li>
+            )
+          )}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+function NestedMenu({ item, pathname, permissions, onClose }) {
+  const children = item.children.filter((c) => !c.perm || permissions.includes(c.perm));
+  const inside = children.some((c) => pathname === c.to || pathname.startsWith(`${c.to}/`));
+  const [open, setOpen] = useState(inside);
+
+  useEffect(() => {
+    setOpen(inside);
+  }, [inside, pathname]);
+  if (!children.length) return null;
+
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className={`flex w-full items-center rounded-md px-3 py-1.5 text-sm ${inside ? 'font-medium text-white' : 'text-slate-300 hover:bg-ink-soft hover:text-white'}`}
+      >
+        <span className="flex-1 text-left">{item.label}</span>
+        <ChevronDown size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <ul className="ml-3 border-l border-ink-line pl-3">
           {children.map((c) => (
             <li key={c.to}>
               <NavLink
                 to={c.to}
                 onClick={onClose}
                 className={({ isActive }) =>
-                  `block rounded-md px-3 py-1.5 text-sm transition-colors ${isActive ? 'bg-ink-soft font-medium text-white' : 'text-slate-300 hover:bg-ink-soft hover:text-white'
-                  }`
+                  `block rounded-md px-3 py-1.5 text-sm ${isActive ? 'bg-ink-soft font-medium text-white' : 'text-slate-300 hover:bg-ink-soft hover:text-white'}`
                 }
               >
                 {c.label}
