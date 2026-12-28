@@ -1060,7 +1060,7 @@ function PendingMembers() {
       .finally(() => setLoading(false));
   }, [pendingCount]);
 
-  if (loading) return <p className="text-sm text-slate-500">Loading members…</p>;
+  if (loading) return <p className="text-sm text-slate-500">Processing members…</p>;
 
   const head = 'px-4 py-3 font-medium';
   return (

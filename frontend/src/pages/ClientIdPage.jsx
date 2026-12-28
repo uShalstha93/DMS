@@ -96,7 +96,7 @@ export default function ClientIdPage() {
           <button type="submit" disabled={loading} className="btn-primary w-full justify-center">
             {loading ? (
               <>
-                <Loader2 className="size-4 animate-spin" /> Checking…
+                <Loader2 className="size-4 animate-spin" /> Processing....
               </>
             ) : (
               <>

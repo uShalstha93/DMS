@@ -69,7 +69,7 @@ export default function ViewLoanDetail() {
     }
   };
 
-  if (loading) return <p className="text-sm text-slate-500">Loading loan…</p>;
+  if (loading) return <p className="text-sm text-slate-500">Processing loan…</p>;
 
   const approved = loan?.ApprovedStatus === 1;
   const l = loan;

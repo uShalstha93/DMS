@@ -138,7 +138,7 @@ export default function Locations() {
       {error && <p role="alert" className="mb-4 rounded-md bg-stamp-tint px-3 py-2 text-sm text-stamp">{error}</p>}
 
       {loading ? (
-        <p className="text-sm text-slate-500">Loading members…</p>
+        <p className="text-sm text-slate-500">Processing members…</p>
       ) : (
         <div className="grid gap-4 lg:h-[calc(100vh-12rem)] lg:grid-cols-[22rem_1fr]">
           {/* Member list */}

@@ -83,7 +83,7 @@ export default function MemberDetail() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-slate-500">Loading members…</p>
+        <p className="text-sm text-slate-500">Processing members…</p>
       ) : (
         <div className="panel overflow-hidden">
           <div className="overflow-x-auto">

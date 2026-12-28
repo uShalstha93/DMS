@@ -30,7 +30,7 @@ export default function DocumentPrint() {
   };
 
   if (error && !doc) return <p className="rounded-md bg-stamp-tint px-3 py-2 text-sm text-stamp">{error}</p>;
-  if (!doc) return <p className="text-sm text-slate-500">Loading document…</p>;
+  if (!doc) return <p className="text-sm text-slate-500">Processing document…</p>;
 
   if (doc.status !== 'APPROVED') {
     return (

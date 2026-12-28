@@ -106,7 +106,7 @@ export default function MemberForm() {
       {error && <p role="alert" className="mb-4 rounded-md bg-stamp-tint px-3 py-2 text-sm text-stamp">{error}</p>}
 
       {!initial ? (
-        !error && <p className="text-sm text-slate-500">Loading…</p>
+        !error && <p className="text-sm text-slate-500">Processing...</p>
       ) : (
         <Formik initialValues={initial} validationSchema={schema} onSubmit={submit}>
           {({ values, errors, touched, handleChange, setFieldValue, isSubmitting }) => {
@@ -135,7 +135,7 @@ export default function MemberForm() {
                   <h2 className="mb-1 text-lg font-semibold">५. नक्सामा स्थान (वैकल्पिक)</h2>
                   <p className="mb-4 text-sm text-slate-600">You can skip this. Open the map only if you want to mark the house location.</p>
                   {showMap ? (
-                    <Suspense fallback={<p className="text-sm text-slate-500">Loading map…</p>}>
+                    <Suspense fallback={<p className="text-sm text-slate-500">Processing map…</p>}>
                       <MemLocation {...shared} />
                     </Suspense>
                   ) : (

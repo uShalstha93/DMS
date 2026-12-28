@@ -88,7 +88,7 @@ export default function LoanRequestList() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-slate-500">Loading loan requests…</p>
+        <p className="text-sm text-slate-500">Processing loan requests…</p>
       ) : (
         <div className="panel overflow-hidden">
           <div className="overflow-x-auto">

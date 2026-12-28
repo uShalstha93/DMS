@@ -87,7 +87,7 @@ export default function Dashboard() {
           )}
         </div>
         {loading ? (
-          <p className="text-sm text-slate-500">Loading loans…</p>
+          <p className="text-sm text-slate-500">Processing loans…</p>
         ) : recentLoans.length === 0 ? (
           <div className="panel px-6 py-8 text-center text-sm text-slate-500">
             No registered loans yet.
@@ -156,7 +156,7 @@ export default function Dashboard() {
           )}
         </div>
         {loading ? (
-          <p className="text-sm text-slate-500">Loading members…</p>
+          <p className="text-sm text-slate-500">Processing members…</p>
         ) : recentMembers.length === 0 ? (
           <div className="panel px-6 py-8 text-center text-sm text-slate-500">
             No registered members yet.

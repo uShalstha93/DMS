@@ -233,7 +233,7 @@ export default function OrganizationDetails() {
       <div className="flex h-64 items-center justify-center">
         <div className="flex items-center gap-3 text-slate-500">
           <RefreshCw className="h-5 w-5 animate-spin" />
-          <span>Loading organization details...</span>
+          <span>Processing organization details...</span>
         </div>
       </div>
     );

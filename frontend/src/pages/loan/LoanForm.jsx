@@ -977,7 +977,7 @@ export default function LoanForm() {
       )}
 
       {!initial ? (
-        !error && <p className="text-sm text-slate-500">Loading…</p>
+        !error && <p className="text-sm text-slate-500">Processing...</p>
       ) : (
         <Formik initialValues={initial} validationSchema={schema} onSubmit={submit}>
           {({ values, errors, touched, handleChange, setFieldValue, isSubmitting }) => {

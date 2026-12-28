@@ -82,7 +82,7 @@ export default function StaffList() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-slate-500">Loading staff…</p>
+        <p className="text-sm text-slate-500">Processing staff…</p>
       ) : (
         <div className="panel overflow-hidden">
           <div className="overflow-x-auto">

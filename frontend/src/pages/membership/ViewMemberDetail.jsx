@@ -100,7 +100,7 @@ export default function ViewMemberDetail() {
     }
   };
 
-  if (loading) return <p className="text-sm text-slate-500">Loading member…</p>;
+  if (loading) return <p className="text-sm text-slate-500">Processing member…</p>;
 
   const approved = m?.ApprovedStatus === 1;
 

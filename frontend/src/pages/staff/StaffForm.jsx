@@ -77,7 +77,7 @@ export default function StaffForm() {
         {error && <p role="alert" className="mb-5 rounded-md bg-stamp-tint px-3 py-2 text-sm text-stamp">{error}</p>}
 
         {!initial ? (
-          !error && <p className="py-8 text-center text-sm text-slate-500">Loading…</p>
+          !error && <p className="py-8 text-center text-sm text-slate-500">Processing...</p>
         ) : (
           <Formik initialValues={initial} validationSchema={schema} onSubmit={submit}>
             {({ values, errors, touched, handleChange, isSubmitting }) => {

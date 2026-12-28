@@ -54,7 +54,7 @@ export default function DocumentDetail() {
   };
 
   if (error && !data) return <p className="rounded-md bg-stamp-tint px-3 py-2 text-sm text-stamp">{error}</p>;
-  if (!data) return <p className="text-sm text-slate-500">Loading document…</p>;
+  if (!data) return <p className="text-sm text-slate-500">Processing document…</p>;
 
   const { document: d, history } = data;
   const isOwner = d.created_by === me.id;

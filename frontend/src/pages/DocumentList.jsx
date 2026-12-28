@@ -59,7 +59,7 @@ export default function DocumentList({ pendingOnly = false, embedded = false }) 
 
       {error && <p className="mb-3 rounded-md bg-stamp-tint px-3 py-2 text-sm text-stamp">{error}</p>}
       {loading && !items.length ? (
-        <p className="text-sm text-slate-500">Loading documents…</p>
+        <p className="text-sm text-slate-500">Processing documents…</p>
       ) : (
         <DocumentTable
           documents={items}
