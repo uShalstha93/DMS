@@ -140,9 +140,9 @@ export default function Locations() {
       {loading ? (
         <p className="text-sm text-slate-500">Processing members…</p>
       ) : (
-        <div className="grid gap-4 lg:h-[calc(100vh-12rem)] lg:grid-cols-[22rem_1fr]">
+        <div className="grid gap-4 lg:h-[calc(100vh-12rem)] lg:grid-cols-[22rem_1fr] lg:grid-rows-[minmax(0,1fr)]">
           {/* Member list */}
-          <aside className="panel flex max-h-80 min-h-0 flex-col overflow-hidden lg:max-h-none">
+          <aside className="panel flex max-h-80 min-h-0 flex-col overflow-hidden lg:h-full lg:max-h-full">
             <div className="space-y-3 border-b border-rule p-3">
               <div className="relative">
                 <Search size={16} className="absolute left-3 top-2.5 text-slate-400" />

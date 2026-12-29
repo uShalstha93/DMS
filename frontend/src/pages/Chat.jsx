@@ -58,9 +58,9 @@ export default function Chat() {
   return (
     <div className="panel flex h-[calc(100vh-8.5rem)] min-h-[420px] overflow-hidden">
       {/* People */}
-      <aside className={`w-full shrink-0 border-r border-rule md:block md:w-72 ${activeId ? 'hidden' : 'block'}`}>
-        <div className="border-b border-rule px-4 py-3 font-semibold">People</div>
-        <ul className="h-[calc(100%-49px)] overflow-y-auto">
+      <aside className={`w-full shrink-0 flex-col border-r border-rule md:flex md:w-72 ${activeId ? 'hidden' : 'flex'}`}>
+        <div className="shrink-0 border-b border-rule px-4 py-3 font-semibold">People</div>
+        <ul className="min-h-0 flex-1 overflow-y-auto">
           {users.length === 0 && <li className="px-4 py-8 text-center text-sm text-slate-500">No other users yet.</li>}
           {users.map((u) => (
             <li key={u.id}>
