@@ -10,7 +10,7 @@ import { errorMessage } from '../../api/axios';
 import { loanDhitoTamasukApi } from '../../api/loanDhitoTamasuk';
 import { selectCan } from '../../store/authSlice';
 
-const PER_PAGE = 10;
+const PER_PAGE = 15;
 
 export default function LoanDhitoTamasukList() {
   const location = useLocation();
@@ -219,15 +219,12 @@ export default function LoanDhitoTamasukList() {
           </table>
         </div>
 
-        {filtered.length > PER_PAGE && (
-          <div className="border-t border-slate-200 px-4 py-3">
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={setPage}
-            />
-          </div>
-        )}
+        <Pagination
+          page={currentPage}
+          setPage={setPage}
+          total={filtered.length}
+          perPage={PER_PAGE}
+        />
       </div>
     </>
   );

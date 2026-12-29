@@ -12,7 +12,7 @@ import { selectCan } from '../../store/authSlice';
 import { convertToNepaliNumber } from '../../utils/NepaliConverter';
 import { getDecisionForPercentage, formatScoreNum } from '../../constants/analysis5c';
 
-const PER_PAGE = 10;
+const PER_PAGE = 15;
 
 export default function LoanAnalysis5cList() {
   const location = useLocation();
@@ -222,9 +222,9 @@ export default function LoanAnalysis5cList() {
 
         <Pagination
           page={currentPage}
-          totalPages={totalPages}
+          setPage={setPage}
           total={filtered.length}
-          onPageChange={setPage}
+          perPage={PER_PAGE}
         />
       </div>
     </>

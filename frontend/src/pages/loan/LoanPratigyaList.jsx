@@ -10,7 +10,7 @@ import { errorMessage } from '../../api/axios';
 import { loanPratigyaApi } from '../../api/loanPratigya';
 import { selectCan } from '../../store/authSlice';
 
-const PER_PAGE = 10;
+const PER_PAGE = 15;
 
 export default function LoanPratigyaList() {
   const location = useLocation();

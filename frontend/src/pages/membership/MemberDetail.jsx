@@ -9,7 +9,7 @@ import { errorMessage } from '../../api/axios';
 import { membersApi } from '../../api/members';
 import { selectCan } from '../../store/authSlice';
 
-const PER_PAGE = 10;
+const PER_PAGE = 15;
 
 export default function MemberDetail() {
   const location = useLocation();

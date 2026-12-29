@@ -8,14 +8,14 @@ function pageList(current, total) {
 }
 
 // Footer for tables: "Showing 1–10 of 42" + page buttons
-export default function Pagination({ page, setPage, total, perPage }) {
+export default function Pagination({ page, setPage, total, perPage, summary }) {
   if (total === 0) return null;
   const totalPages = Math.max(1, Math.ceil(total / perPage));
   const start = (page - 1) * perPage;
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-rule px-4 py-3 text-sm">
-      <p className="text-slate-600">Showing {start + 1}–{Math.min(start + perPage, total)} of {total}</p>
+      <p className="text-slate-600">{summary || `Showing ${page} of ${totalPages}`}</p>
       <nav className="flex items-center gap-1" aria-label="Pagination">
         <button className="btn-secondary !px-2 !py-1" disabled={page === 1} onClick={() => setPage(page - 1)} aria-label="Previous page">
           <ChevronLeft size={16} />

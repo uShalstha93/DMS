@@ -9,7 +9,7 @@ import { errorMessage } from '../../api/axios';
 import { loanRequestsApi } from '../../api/loanRequests';
 import { selectCan } from '../../store/authSlice';
 
-const PER_PAGE = 10;
+const PER_PAGE = 15;
 
 export default function LoanRequestList() {
   const location = useLocation();

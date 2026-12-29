@@ -7,6 +7,7 @@ import { useTenant } from './context/TenantContext';
 import Dashboard from './pages/Dashboard';
 import DocumentList from './pages/DocumentList';
 import Approvals from './pages/Approvals';
+import ApprovedDocuments from './pages/ApprovedDocuments';
 import DocumentForm from './pages/DocumentForm';
 import DocumentDetail from './pages/DocumentDetail';
 import DocumentPrint from './pages/DocumentPrint';
@@ -121,6 +122,7 @@ export default function App() {
         <Route path="documents/:id/print" element={<Guard perm="document.print"><DocumentPrint /></Guard>} /> */}
 
         <Route path="approvals" element={<Guard perm={['document.approve', 'membership.approve', 'loan.approve', 'loanrequest.approve', 'loanapplication.approve', 'loanrule.approve', 'loanpratigya.approve', 'loanmanjurinaama.approve', 'loanpariwarikswikriti.approve', 'loanbektigatjamani.approve', 'loandhitotamasuk.approve', 'loanpersonaltamasuk.approve', 'loanpurpose.approve', 'loanmalpot.approve', 'loannaapi.approve', 'loananalysis5c.approve']}><Approvals /></Guard>} />
+        <Route path="approved-documents" element={<ApprovedDocuments />} />
 
         <Route path="chat" element={<Guard perm="chat.use"><Chat /></Guard>} />
 

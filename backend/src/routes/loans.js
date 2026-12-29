@@ -389,6 +389,92 @@ router.get('/dashboard-summary', wrap(async (req, res) => {
   });
 }));
 
+// ── GET /approved-documents  –  All verified & ready-to-print loan documents ──
+router.get('/approved-documents', wrap(async (req, res) => {
+  const allBranches = canAccessAllBranches(req.user);
+  const branchCode = req.user.branch?.code;
+  const q = String(req.query.q || '').trim();
+  const docType = String(req.query.type || '').trim();
+
+  const docSources = [
+    { key: 'request', table: 'loanrequests', type: 'Loan Request', labelNe: 'ऋण माग फारम', printBase: '/loan/request/print', viewBase: '/loan/request' },
+    { key: 'application', table: 'loanapplications', type: 'Loan Application', labelNe: 'कर्जा प्रस्ताव', printBase: '/loan/application/print', viewBase: '/loan/application' },
+    { key: 'rules', table: 'loanrules', type: 'Loan Rules', labelNe: 'ऋण नियम तथा शर्त', printBase: '/loan/rules/print', viewBase: '/loan/rules' },
+    { key: 'pratigya', table: 'loanpratigyas', type: 'Loan Pratigya', labelNe: 'प्रतिज्ञा पत्र', printBase: '/loan/pratigya/print', viewBase: '/loan/pratigya' },
+    { key: 'manjurinaama', table: 'loanmanjurinaamas', type: 'Manjuri Naama', labelNe: 'मञ्जुरीनामा', printBase: '/loan/manjurinaama/print', viewBase: '/loan/manjurinaama' },
+    { key: 'pariwarik', table: 'loanpariwarikswikritis', type: 'Pariwarik Swikriti', labelNe: 'पारिवारिक स्वीकृति', printBase: '/loan/pariwarik-swikriti/print', viewBase: '/loan/pariwarik-swikriti' },
+    { key: 'jamani', table: 'loanbektigatjamanis', type: 'Bektigat Jamani', labelNe: 'व्यक्तिगत जमानी', printBase: '/loan/bektigat-jamani/print', viewBase: '/loan/bektigat-jamani' },
+    { key: 'dhito_tamasuk', table: 'loandhitotamasuks', type: 'Dhito Tamasuk', labelNe: 'धितो तमसुक', printBase: '/loan/dhito-tamasuk/print', viewBase: '/loan/dhito-tamasuk' },
+    { key: 'personal_tamasuk', table: 'loanpersonaltamasuks', type: 'Personal Tamasuk', labelNe: 'व्यक्तिगत तमसुक', printBase: '/loan/personal-tamasuk/print', viewBase: '/loan/personal-tamasuk' },
+    { key: 'purpose', table: 'loanpurposeofloans', type: 'Purpose Of Loan', labelNe: 'ऋण सदुपयोग', printBase: '/loan/purpose/print', viewBase: '/loan/purpose' },
+    { key: 'malpot', table: 'loanmalpotapplications', type: 'Malpot Application', labelNe: 'मालपोत निवेदन', printBase: '/loan/malpot-application/print', viewBase: '/loan/malpot-application' },
+    { key: 'naapi', table: 'loannaapisakhaapplications', type: 'Naapi Saakha', labelNe: 'नापी शाखा', printBase: '/loan/naapi-saakha/print', viewBase: '/loan/naapi-saakha' },
+    { key: 'analysis5c', table: 'loananalysis5c', type: '5C Analysis', labelNe: '५ सि विश्लेषण', printBase: '/loan/analysis5c/print', viewBase: '/loan/analysis5c' },
+  ];
+
+  const results = [];
+  const targets = docType ? docSources.filter((s) => s.key === docType) : docSources;
+
+  for (const src of targets) {
+    try {
+      const where = ['t.ApprovedStatus = 1'];
+      const params = [];
+
+      if (!allBranches) {
+        where.push('t.BranchID = ?');
+        params.push(branchCode);
+      }
+
+      if (q) {
+        const like = `%${q}%`;
+        where.push('(t.MemberNo LIKE ? OR t.LoanNo LIKE ? OR m.FullName LIKE ?)');
+        params.push(like, like, like);
+      }
+
+      const [rows] = await req.db.query(
+        `SELECT t.id, t.MemberNo, t.LoanNo, t.EntryDate, t.ApprovedBy, t.ApprovedAt, t.BranchID,
+                m.FullName AS MemberName, b.name AS branch_name
+           FROM ${src.table} t
+           LEFT JOIN memberdetail m ON m.MemberNo COLLATE utf8mb4_general_ci = t.MemberNo COLLATE utf8mb4_general_ci
+           LEFT JOIN branches b ON b.code COLLATE utf8mb4_general_ci = t.BranchID COLLATE utf8mb4_general_ci
+          WHERE ${where.join(' AND ')}
+          ORDER BY t.ApprovedAt DESC, t.id DESC
+          LIMIT 50`,
+        params
+      );
+
+      for (const r of rows) {
+        results.push({
+          uid: `${src.key}-${r.id}`,
+          id: r.id,
+          docKey: src.key,
+          docType: src.type,
+          docLabelNe: src.labelNe,
+          MemberNo: r.MemberNo,
+          MemberName: r.MemberName || '',
+          LoanNo: r.LoanNo,
+          EntryDate: r.EntryDate || '',
+          ApprovedBy: r.ApprovedBy || '',
+          ApprovedAt: r.ApprovedAt || null,
+          BranchID: r.BranchID || '',
+          branch_name: r.branch_name || '',
+          printUrl: `${src.printBase}/${r.id}`,
+          viewUrl: `${src.viewBase}/${r.id}`,
+        });
+      }
+    } catch { /* ignore if optional table not migrated yet */ }
+  }
+
+  results.sort((a, b) => {
+    const ta = a.ApprovedAt ? new Date(a.ApprovedAt).getTime() : 0;
+    const tb = b.ApprovedAt ? new Date(b.ApprovedAt).getTime() : 0;
+    if (tb !== ta) return tb - ta;
+    return (b.id || 0) - (a.id || 0);
+  });
+
+  res.json({ documents: results });
+}));
+
 // ── GET /:loanNo  –  full detail ──────────────────────────────────────────────
 
 router.get('/:loanNo', requirePermission('loan.view'), wrap(async (req, res) => {
