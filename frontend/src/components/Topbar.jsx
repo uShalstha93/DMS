@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { Bell, LogOut, Menu, UserCircle2, ChevronRight, Key } from 'lucide-react';
+import { Bell, LogOut, Menu, UserCircle2, ChevronRight, Key, X, Loader2 } from 'lucide-react';
+import api, { errorMessage } from '../api/axios';
 import { logout } from '../store/authSlice';
 import { markAllRead, markRead } from '../store/notificationsSlice';
 import { dateTime } from '../utils/format';
@@ -20,8 +21,57 @@ export default function Topbar({ onMenu }) {
   const user = useSelector((s) => s.auth.user);
   const { items, unread } = useSelector((s) => s.notifications);
   const [panel, setPanel] = useState(null); // 'bell' | 'user' | null
+  const [pwOpen, setPwOpen] = useState(false);
+  const [pwForm, setPwForm] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' });
+  const [pwBusy, setPwBusy] = useState(false);
+  const [pwMsg, setPwMsg] = useState({ type: '', text: '' });
   const wrap = useRef(null);
   useClickOutside(wrap, () => setPanel(null));
+
+  const openChangePassword = () => {
+    setPanel(null);
+    setPwForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
+    setPwMsg({ type: '', text: '' });
+    setPwOpen(true);
+  };
+
+  const submitChangePassword = async (e) => {
+    e.preventDefault();
+    const { oldPassword, newPassword, confirmPassword } = pwForm;
+    if (!oldPassword || !newPassword || !confirmPassword) {
+      setPwMsg({ type: 'error', text: 'All password fields are required.' });
+      return;
+    }
+    if (newPassword.length < 6) {
+      setPwMsg({ type: 'error', text: 'New password must be at least 6 characters long.' });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPwMsg({ type: 'error', text: 'New password and confirm password do not match.' });
+      return;
+    }
+    if (oldPassword === newPassword) {
+      setPwMsg({ type: 'error', text: 'New password must be different from old password.' });
+      return;
+    }
+
+    setPwBusy(true);
+    setPwMsg({ type: '', text: '' });
+    try {
+      const { data } = await api.post('/auth/change-password', {
+        oldPassword,
+        newPassword,
+        confirmPassword,
+      });
+      setPwMsg({ type: 'ok', text: data.message || 'Password changed successfully.' });
+      setPwForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
+      setTimeout(() => setPwOpen(false), 1200);
+    } catch (err) {
+      setPwMsg({ type: 'error', text: errorMessage(err, 'Could not change password.') });
+    } finally {
+      setPwBusy(false);
+    }
+  };
 
   const openNotification = (n) => {
     dispatch(markRead(n.id));
@@ -35,7 +85,8 @@ export default function Topbar({ onMenu }) {
   };
 
   return (
-    <header className="fixed left-0 right-0 top-0 z-30 flex h-14 items-center justify-between border-b border-rule bg-ink text-white px-4 lg:left-64">
+    <>
+      <header className="fixed left-0 right-0 top-0 z-30 flex h-14 items-center justify-between border-b border-rule bg-ink text-white px-4 lg:left-64">
       <button className="rounded-md p-2 hover:bg-paper lg:hidden" onClick={onMenu} aria-label="Open menu">
         <Menu size={20} />
       </button>
@@ -108,7 +159,11 @@ export default function Topbar({ onMenu }) {
               <p className="text-sm">
                 Branch: <span className="font-medium">{user?.branch?.name} ({user?.branch?.code})</span>
               </p>
-              <button className="flex items-center gap-3 px-4 py-1 mt-3 text-sm bg-white rounded text-red-600 hover:bg-red-50 transition-colors">
+              <button
+                type="button"
+                onClick={openChangePassword}
+                className="flex items-center gap-3 px-4 py-1 mt-3 text-sm bg-white rounded text-red-600 hover:bg-red-50 transition-colors"
+              >
                 <Key size={14} />
                 <span>Change Password</span>
               </button>
@@ -126,5 +181,93 @@ export default function Topbar({ onMenu }) {
         </button>
       </div>
     </header>
+
+      {pwOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-xl border border-rule bg-white p-6 text-ink shadow-xl">
+            <div className="flex items-center justify-between border-b border-rule pb-3">
+              <div className="flex items-center gap-2">
+                <Key size={18} className="text-ledger" />
+                <h2 className="text-base font-semibold">Change Password</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPwOpen(false)}
+                className="rounded-md p-1 text-slate-400 hover:bg-paper hover:text-ink"
+                aria-label="Close"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {pwMsg.text && (
+              <p
+                role="alert"
+                className={`mt-4 rounded-md px-3 py-2 text-sm ${
+                  pwMsg.type === 'ok'
+                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                    : 'bg-stamp-tint text-stamp'
+                }`}
+              >
+                {pwMsg.text}
+              </p>
+            )}
+
+            <form onSubmit={submitChangePassword} className="mt-4 space-y-4">
+              <div>
+                <label htmlFor="oldPassword" className="label">Old Password</label>
+                <input
+                  id="oldPassword"
+                  type="password"
+                  autoComplete="current-password"
+                  className="field"
+                  value={pwForm.oldPassword}
+                  onChange={(e) => setPwForm({ ...pwForm, oldPassword: e.target.value })}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="newPassword" className="label">New Password</label>
+                <input
+                  id="newPassword"
+                  type="password"
+                  autoComplete="new-password"
+                  className="field"
+                  value={pwForm.newPassword}
+                  onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="confirmPassword" className="label">Confirm Password</label>
+                <input
+                  id="confirmPassword"
+                  type="password"
+                  autoComplete="new-password"
+                  className="field"
+                  value={pwForm.confirmPassword}
+                  onChange={(e) => setPwForm({ ...pwForm, confirmPassword: e.target.value })}
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setPwOpen(false)}
+                  disabled={pwBusy}
+                  className="btn-secondary"
+                >
+                  Cancel
+                </button>
+                <button type="submit" disabled={pwBusy} className="btn-primary">
+                  {pwBusy && <Loader2 size={15} className="animate-spin" />}
+                  {pwBusy ? 'Updating…' : 'Update Password'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

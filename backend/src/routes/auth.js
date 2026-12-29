@@ -69,4 +69,33 @@ router.post('/login', loginLimiter, resolveTenantPublic, async (req, res) => {
 
 router.get('/me', authTenant, (req, res) => res.json({ user: req.user }));
 
+router.post('/change-password', authTenant, async (req, res) => {
+  const { oldPassword, newPassword, confirmPassword } = req.body || {};
+
+  if (!oldPassword || !newPassword || !confirmPassword) {
+    return res.status(400).json({ message: 'All password fields are required' });
+  }
+  if (newPassword.length < 6) {
+    return res.status(400).json({ message: 'New password must be at least 6 characters long' });
+  }
+  if (newPassword !== confirmPassword) {
+    return res.status(400).json({ message: 'New password and confirm password do not match' });
+  }
+  if (oldPassword === newPassword) {
+    return res.status(400).json({ message: 'New password must be different from old password' });
+  }
+
+  const [rows] = await req.db.query('SELECT password_hash FROM users WHERE id = ?', [req.user.id]);
+  const row = rows[0];
+  if (!row || !(await bcrypt.compare(oldPassword, row.password_hash))) {
+    return res.status(400).json({ message: 'Old password is incorrect' });
+  }
+
+  const hash = await bcrypt.hash(newPassword, 10);
+  await req.db.query('UPDATE users SET password_hash = ? WHERE id = ?', [hash, req.user.id]);
+
+  console.info(`[tenant:${req.clientId}] User ${req.user.id} changed their password`);
+  res.json({ message: 'Password changed successfully' });
+});
+
 export default router;

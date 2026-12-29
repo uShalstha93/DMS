@@ -11,6 +11,7 @@ import { Plus } from 'lucide-react';
 export default function Dashboard() {
   const user = useSelector((s) => s.auth.user);
   const canCreateLoan = useSelector(selectCan('loan.create'));
+  const canCreateMember = useSelector(selectCan('membership.create'));
   const canViewLoans = useSelector(selectCan('loan.view'));
   const canViewMembers = useSelector(selectCan('membership.view'));
   const allBranches = useSelector(selectCan('branch.access_all'));
@@ -57,6 +58,11 @@ export default function Dashboard() {
         title={`Welcome, ${user?.name?.split(' ')[0] || ''}`}
         subtitle="Overview of registered members, loans, and document approvals."
       >
+        {canCreateMember && (
+          <Link to="/membership/new" className="btn-primary">
+            <Plus size={16} />नयाँ सदस्य दर्ता
+          </Link>
+        )}
         {canCreateLoan && (
           <Link to="/loan/detail/new" className="btn-primary">
             <Plus size={16} />नयाँ ऋण दर्ता
