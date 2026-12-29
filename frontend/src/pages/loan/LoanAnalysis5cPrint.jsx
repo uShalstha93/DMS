@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import BackLink from '../../components/BackLink';
 import { ArrowLeft, Printer } from 'lucide-react';
 import Analysis5cDocument from './Analysis5cDocument';
 import { loanAnalysis5cApi } from '../../api/loanAnalysis5c';
@@ -37,9 +38,9 @@ export default function LoanAnalysis5cPrint() {
         </div>
         <p className="text-lg font-semibold text-amber-700">यो ५ ‘सि’ विश्लेषण प्रतिवेदन अझै प्रमाणित/स्वीकृत भएको छैन।</p>
         <p className="text-sm text-slate-500">प्रमाणीकरण पश्चात मात्र यो प्रतिवेदन प्रिन्ट गर्न सकिन्छ।</p>
-        <Link to={`/loan/analysis5c/${id}`} className="btn-secondary inline-flex items-center gap-2 mt-2">
+        <BackLink to={`/loan/analysis5c/${id}`} className="btn-secondary inline-flex items-center gap-2 mt-2">
           <ArrowLeft className="size-4" /> फर्कनुहोस्
-        </Link>
+        </BackLink>
       </div>
     );
   }
@@ -48,9 +49,9 @@ export default function LoanAnalysis5cPrint() {
     <>
       {/* Top action bar - Hidden when printing */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link to={`/loan/analysis5c/${id}`} className="btn-secondary">
+        <BackLink to={`/loan/analysis5c/${id}`} className="btn-secondary">
           <ArrowLeft className="size-4" /> फर्कनुहोस्
-        </Link>
+        </BackLink>
         <button
           type="button"
           onClick={handlePrint}

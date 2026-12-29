@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import BackLink from '../../components/BackLink';
 import { useSelector } from 'react-redux';
 import { ArrowLeft, Check, Printer, Edit, Clock, CheckCircle2, AlertCircle, Trash2, Building2 } from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
@@ -74,9 +75,9 @@ export default function ViewLoanApplication() {
         title="कर्जा प्रस्ताव"
         subtitle={`${m?.FullName || app.MemberNo} (ऋण नं. ${app.LoanNo})`}
       >
-        <Link to="/loan/application" className="btn-secondary">
+        <BackLink to="/loan/application" className="btn-secondary">
           <ArrowLeft className="size-4" /> फर्कनुहोस्
-        </Link>
+        </BackLink>
         {can_edit && (
           <Link to={`/loan/application/edit/${id}`} className="btn-secondary">
             <Edit className="size-4" /> सम्पादन गर्नुहोस्

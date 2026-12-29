@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import BackLink from '../../components/BackLink';
 import { useSelector } from 'react-redux';
 import { ArrowLeft, Check, Printer, Edit, Trash2, Building2, Calendar, User, Clock, CheckCircle2, AlertCircle } from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
@@ -73,9 +74,9 @@ export default function ViewLoanRules() {
         title={`ऋणका शर्तहरु: ${m?.FullName || rule.MemberNo} (ऋण नं. ${rule.LoanNo})`}
         subtitle="ऋणी सदस्यले पालना गर्नुपर्ने सर्तहरु तथा परामर्श सहमति विवरण"
       >
-        <Link to="/loan/rules" className="btn-secondary">
+        <BackLink to="/loan/rules" className="btn-secondary">
           <ArrowLeft className="size-4" /> फर्कनुहोस्
-        </Link>
+        </BackLink>
         {can_edit && (
           <Link to={`/loan/rules/edit/${id}`} className="btn-secondary">
             <Edit className="size-4" /> सम्पादन

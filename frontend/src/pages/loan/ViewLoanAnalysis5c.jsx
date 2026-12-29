@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import BackLink from '../../components/BackLink';
 import { useSelector } from 'react-redux';
 import {
   ArrowLeft,
@@ -71,9 +72,9 @@ export default function ViewLoanAnalysis5c() {
         title={`५ ‘सि’ विश्लेषण: ${a.BorrowerName || mem?.FullName || a.MemberNo} (ऋण नं: ${a.LoanNo})`}
         subtitle="ऋण मापन प्रतिवेदन — प्राप्ताङ्क विवरण तथा स्वीकृति अवस्था"
       >
-        <Link to="/loan/analysis5c" className="btn-secondary">
+        <BackLink to="/loan/analysis5c" className="btn-secondary">
           <ArrowLeft className="size-4" /> फर्कनुहोस्
-        </Link>
+        </BackLink>
         {can_edit && (
           <Link to={`/loan/analysis5c/edit/${id}`} className="btn-secondary">
             <Edit className="size-4" /> सम्पादन

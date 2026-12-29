@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import BackLink from '../../components/BackLink';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { loanNaapiSakhaApi } from '../../api/loanNaapiSakha';
 import { errorMessage } from '../../api/axios';
@@ -37,9 +38,9 @@ export default function LoanNaapiSakhaPrint() {
         </div>
         <p className="text-lg font-semibold text-amber-700">यो विवरण अझै प्रमाणित/स्वीकृत भएको छैन।</p>
         <p className="text-sm text-slate-500">प्रमाणीकरण पश्चात मात्र यो विवरण प्रिन्ट गर्न सकिन्छ।</p>
-        <Link to={`/loan/naapi-saakha/${id}`} className="btn-secondary inline-flex items-center gap-2 mt-2">
+        <BackLink to={`/loan/naapi-saakha/${id}`} className="btn-secondary inline-flex items-center gap-2 mt-2">
           <ArrowLeft className="size-4" /> फर्कनुहोस्
-        </Link>
+        </BackLink>
       </div>
     );
   }
@@ -57,9 +58,9 @@ export default function LoanNaapiSakhaPrint() {
     <>
       {/* Top action bar - Hidden when printing */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link to={`/loan/naapi-saakha/${id}`} className="btn-secondary">
+        <BackLink to={`/loan/naapi-saakha/${id}`} className="btn-secondary">
           <ArrowLeft className="size-4" /> फर्कनुहोस्
-        </Link>
+        </BackLink>
         <button
           type="button"
           onClick={handlePrint}

@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import BackLink from '../../components/BackLink';
 import { useSelector } from 'react-redux';
 import { ArrowLeft, Check, Printer, Edit, Clock, CheckCircle2, AlertCircle } from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
@@ -63,9 +64,9 @@ export default function ViewLoanManjurinaama() {
         title={`मञ्जुरीनामा: ${m.LandDhitoPersonName || '—'} (ऋणी: ${mem?.FullName || m.MemberNo})`}
         subtitle="धितो जग्गाधनीद्वारा संस्थालाई प्रदान गरिएको आधिकारिक मञ्जुरीनामा"
       >
-        <Link to="/loan/manjurinaama" className="btn-secondary">
+        <BackLink to="/loan/manjurinaama" className="btn-secondary">
           <ArrowLeft className="size-4" /> फर्कनुहोस्
-        </Link>
+        </BackLink>
         {can_edit && (
           <Link to={`/loan/manjurinaama/edit/${id}`} className="btn-secondary">
             <Edit className="size-4" /> सम्पादन

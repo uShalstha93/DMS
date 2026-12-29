@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import BackLink from '../../components/BackLink';
 import { useSelector } from 'react-redux';
 import { ArrowLeft, Check, Printer, Edit, Clock, CheckCircle2, AlertCircle } from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
@@ -63,9 +64,9 @@ export default function ViewLoanPariwarikSwikriti() {
         title={`पारिवारिक स्वीकृति: ${p.RelativeName || '—'} (ऋणी: ${mem?.FullName || p.MemberNo})`}
         subtitle="ऋणी सदस्यको परिवारद्वारा प्रदान गरिएको आधिकारिक ऋण स्वीकृति तथा जमानी विवरण"
       >
-        <Link to="/loan/pariwarik-swikriti" className="btn-secondary">
+        <BackLink to="/loan/pariwarik-swikriti" className="btn-secondary">
           <ArrowLeft className="size-4" /> फर्कनुहोस्
-        </Link>
+        </BackLink>
         {can_edit && (
           <Link to={`/loan/pariwarik-swikriti/edit/${id}`} className="btn-secondary">
             <Edit className="size-4" /> सम्पादन

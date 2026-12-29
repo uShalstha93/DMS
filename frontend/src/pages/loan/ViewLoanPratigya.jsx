@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import BackLink from '../../components/BackLink';
 import { useSelector } from 'react-redux';
 import { ArrowLeft, Check, Printer, Edit, Clock, CheckCircle2, AlertCircle } from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
@@ -59,9 +60,9 @@ export default function ViewLoanPratigya() {
         title={`ऋणको प्रतिज्ञा पत्र: ${m?.FullName || p.MemberNo} (ऋण नं. ${p.LoanNo})`}
         subtitle="ऋणी सदस्यले गरेको ऋण कबोल तथा प्रतिज्ञा विवरण"
       >
-        <Link to="/loan/pratigya" className="btn-secondary">
+        <BackLink to="/loan/pratigya" className="btn-secondary">
           <ArrowLeft className="size-4" /> फर्कनुहोस्
-        </Link>
+        </BackLink>
         {can_edit && (
           <Link to={`/loan/pratigya/edit/${id}`} className="btn-secondary">
             <Edit className="size-4" /> सम्पादन

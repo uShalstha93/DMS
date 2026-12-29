@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react';
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import BackLink from '../../components/BackLink';
 import { useSelector } from 'react-redux';
 import { ArrowLeft, Check, Printer, Edit, Trash2 } from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
@@ -83,9 +84,9 @@ export default function ViewLoanRequest() {
         title="ऋण माग फारम विवरण"
         subtitle={`सदस्य नं. ${r.MemberNo} · ऋण नं. ${r.LoanNo}`}
       >
-        <Link to="/loan/request" className="btn-secondary">
+        <BackLink to="/loan/request" className="btn-secondary">
           <ArrowLeft size={16} />फर्कनुहोस्
-        </Link>
+        </BackLink>
         {r.can_edit && (
           <Link to={`/loan/request/edit/${id}`} className="btn-secondary">
             <Edit size={16} />सम्पादन गर्नुहोस्

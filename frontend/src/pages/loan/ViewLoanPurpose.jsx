@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import BackLink from '../../components/BackLink';
 import { useSelector } from 'react-redux';
 import { ArrowLeft, Check, Printer, Edit, Clock, CheckCircle2, AlertCircle } from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
@@ -62,9 +63,9 @@ export default function ViewLoanPurpose() {
         title={`ऋण सदुपयोग विवरण: ${p.BorrowerName || mem?.FullName || p.MemberNo} (ऋण नं: ${p.LoanNo})`}
         subtitle="ऋणीले लिएको ऋण तोकिएको उद्देश्य तथा शिर्षकमा सदुपयोग गर्ने सम्बन्धी विवरण"
       >
-        <Link to="/loan/purpose" className="btn-secondary">
+        <BackLink to="/loan/purpose" className="btn-secondary">
           <ArrowLeft className="size-4" /> फर्कनुहोस्
-        </Link>
+        </BackLink>
         {can_edit && (
           <Link to={`/loan/purpose/edit/${id}`} className="btn-secondary">
             <Edit className="size-4" /> सम्पादन

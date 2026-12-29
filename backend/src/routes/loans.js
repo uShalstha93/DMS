@@ -308,7 +308,10 @@ router.get('/dashboard-summary', wrap(async (req, res) => {
         branchParams
       );
       awaitingApproval += Number(row?.pending || 0);
-      approvedReadyToPrint += Number(row?.approved || 0);
+      // Only printable loan document tables are counted in Approved, ready to print
+      if (tbl !== 'loandetail') {
+        approvedReadyToPrint += Number(row?.approved || 0);
+      }
     } catch { /* ignore if optional table not migrated yet */ }
   }
 
@@ -322,7 +325,6 @@ router.get('/dashboard-summary', wrap(async (req, res) => {
   );
   const totalMembers = Number(memberStats?.total || 0);
   awaitingApproval += Number(memberStats?.pending || 0);
-  approvedReadyToPrint += Number(memberStats?.approved || 0);
 
   // 3. Count documents (pending, approved, rejected)
   const docWhere = [];
@@ -344,7 +346,6 @@ router.get('/dashboard-summary', wrap(async (req, res) => {
     docParams
   );
   awaitingApproval += Number(docStats?.pending || 0);
-  approvedReadyToPrint += Number(docStats?.approved || 0);
   const rejected = Number(docStats?.rejected || 0);
 
   // 4. Total loans + recent registered loans

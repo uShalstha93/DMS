@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import BackLink from '../../components/BackLink';
 import { useSelector } from 'react-redux';
 import { ArrowLeft, Check, Printer, Edit, Clock, CheckCircle2, AlertCircle } from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
@@ -83,9 +84,9 @@ export default function ViewLoanPersonalTamasuk() {
         title={`व्यक्तिगत तमसुक: ऋणी ${t.BorrowerName || mem?.FullName || t.MemberNo} (ऋण नं: ${t.LoanNo})`}
         subtitle="व्यक्तिगत धन जमानी राखी ऋण लगानी गर्दा तयार गरिएको आधिकारिक कानूनी तमसुक"
       >
-        <Link to="/loan/personal-tamasuk" className="btn-secondary">
+        <BackLink to="/loan/personal-tamasuk" className="btn-secondary">
           <ArrowLeft className="size-4" /> फर्कनुहोस्
-        </Link>
+        </BackLink>
         {can_edit && (
           <Link to={`/loan/personal-tamasuk/edit/${id}`} className="btn-secondary">
             <Edit className="size-4" /> सम्पादन

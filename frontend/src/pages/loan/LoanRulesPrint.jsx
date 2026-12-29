@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import BackLink from '../../components/BackLink';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { loanRulesApi } from '../../api/loanRules';
 import { errorMessage } from '../../api/axios';
@@ -34,9 +35,9 @@ export default function LoanRulesPrint() {
     <>
       {/* Top action bar - Hidden when printing */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link to={`/loan/rules/${id}`} className="btn-secondary">
+        <BackLink to={`/loan/rules/${id}`} className="btn-secondary">
           <ArrowLeft className="size-4" />फर्कनुहोस्
-        </Link>
+        </BackLink>
         <button
           type="button"
           onClick={handlePrint}

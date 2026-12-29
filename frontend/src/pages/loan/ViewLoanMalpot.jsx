@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import BackLink from '../../components/BackLink';
 import { useSelector } from 'react-redux';
 import { ArrowLeft, Check, Printer, Edit, CheckCircle2, AlertCircle } from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
@@ -69,9 +70,9 @@ export default function ViewLoanMalpot() {
         title={`मालपोत निवेदन: ${m.BorrowerName || mem?.FullName || m.MemberNo} (ऋण नं: ${m.LoanNo})`}
         subtitle="दृष्टिबन्धक पास सम्बन्धमा मालपोत कार्यालयलाई पठाउने निवेदन"
       >
-        <Link to="/loan/malpot-application" className="btn-secondary">
+        <BackLink to="/loan/malpot-application" className="btn-secondary">
           <ArrowLeft className="size-4" /> फर्कनुहोस्
-        </Link>
+        </BackLink>
         {can_edit && (
           <Link to={`/loan/malpot-application/edit/${id}`} className="btn-secondary">
             <Edit className="size-4" /> सम्पादन

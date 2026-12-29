@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react';
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import BackLink from '../../components/BackLink';
 import { ArrowLeft, Printer } from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
 import { loanRequestsApi } from '../../api/loanRequests';
@@ -49,9 +50,9 @@ export default function LoanRequestPrint() {
     <>
       {/* Top action bar - Hidden when printing */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link to={`/loan/request/${id}`} className="btn-secondary">
+        <BackLink to={`/loan/request/${id}`} className="btn-secondary">
           <ArrowLeft size={16} />फर्कनुहोस्
-        </Link>
+        </BackLink>
         <div className="flex items-center gap-3">
           <span className="text-sm text-slate-600">A4 Portrait (२ पृष्ठहरू / 2 Pages)</span>
           <button onClick={handlePrint} className="btn-primary">

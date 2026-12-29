@@ -175,17 +175,19 @@ export default function ApprovedDocuments() {
                       <div className="inline-flex items-center gap-2">
                         <Link
                           to={doc.viewUrl}
-                          className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                          state={{ from: '/approved-documents' }}
+                          className="inline-flex items-center gap-1 text-ledger hover:underline"
                           title="हेर्नुहोस्"
                         >
-                          <Eye className="size-3.5" /> हेर्नुहोस्
+                          <Eye className="size-3.5" /> View
                         </Link>
                         <Link
                           to={doc.printUrl}
-                          className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                          state={{ from: '/approved-documents' }}
+                          className="inline-flex items-center gap-1 font-medium text-ink hover:text-ledger hover:underline"
                           title="प्रिन्ट गर्नुहोस्"
                         >
-                          <Printer className="size-3.5" /> प्रिन्ट
+                          <Printer className="size-3.5" /> Print
                         </Link>
                       </div>
                     </td>
