@@ -8,7 +8,7 @@ import PageHeader from '../../components/PageHeader';
 import StatusBadge from '../../components/StatusBadge';
 import { loanApplicationsApi } from '../../api/loanApplications';
 import { errorMessage } from '../../api/axios';
-import { convertToNepaliNumber } from '../../utils/NepaliConverter';
+import { convertToNepaliNumber, formatNepaliCurrency } from '../../utils/NepaliConverter';
 import { convertToNepaliWords } from '../../utils/NumberToNepaliWordConverter';
 
 export default function ViewLoanApplication() {
@@ -205,7 +205,7 @@ export default function ViewLoanApplication() {
               उपर्युक्त सम्बन्धमा तपाइले मिति <strong>{convertToNepaliNumber(requestDate) || requestDate || '…………'}</strong> मा पेश गर्नु भएको ऋण माग फारममा संस्थाको ऋण उपसमितिको{' '}
               <strong>{convertToNepaliNumber(app.MeetingNo) || app.MeetingNo || '…'}</strong> औं बैठकले ऋण नं.{' '}
               <strong>{convertToNepaliNumber(app.LoanNo) || app.LoanNo}</strong> रु.{' '}
-              <strong>{convertToNepaliNumber(app.LoanAmount) || app.LoanAmount}</strong> (अक्षरेपी रु.{' '}
+              <strong>{convertToNepaliNumber(formatNepaliCurrency(app.LoanAmount)) || formatNepaliCurrency(app.LoanAmount)}</strong> (अक्षरेपी रु.{' '}
               <strong>{loanWords}</strong> मात्र) हाल{' '}
               <strong>{convertToNepaliNumber(app.RateOfInterest) || app.RateOfInterest}%</strong> ले ब्याजदरका दरले ब्याज लाग्ने गरि तथा संस्थाको नियमानुसार समय समयमा परिवर्तित ब्याजदर अनुसार रहने गरि कर्जा स्वीकृत भएको जानकारी गराउदछौ |
             </p>

@@ -9,6 +9,7 @@ import StatusBadge from '../../components/StatusBadge';
 import { errorMessage } from '../../api/axios';
 import { loanPariwarikSwikritiApi } from '../../api/loanPariwarikSwikriti';
 import { selectCan } from '../../store/authSlice';
+import { formatNepaliCurrency } from "../../utils/NepaliConverter";
 
 const PER_PAGE = 15;
 
@@ -72,11 +73,10 @@ export default function LoanPariwarikSwikritiList() {
         <div
           role="status"
           aria-live="polite"
-          className={`mb-4 flex items-center justify-between rounded-md p-3 text-sm ${
-            message.type === 'ok'
+          className={`mb-4 flex items-center justify-between rounded-md p-3 text-sm ${message.type === 'ok'
               ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
               : 'border border-red-200 bg-red-50 text-red-800'
-          }`}
+            }`}
         >
           <span>{message.text}</span>
           <button
@@ -154,7 +154,7 @@ export default function LoanPariwarikSwikritiList() {
                       {r.EntryDate || '—'}
                     </td>
                     <td className="px-4 py-3 font-semibold text-slate-900">
-                      {r.LoanAmount ? `रु. ${r.LoanAmount}` : '—'}
+                      {r.LoanAmount ? `रु. ${formatNepaliCurrency(r.LoanAmount)}` : '—'}
                     </td>
                     <td className="px-4 py-3 text-xs">
                       <div className="text-slate-900 font-medium">{r.LoanBhibhagPramukh || '—'}</div>

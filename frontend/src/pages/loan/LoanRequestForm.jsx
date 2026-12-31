@@ -13,6 +13,7 @@ import PageHeader from '../../components/PageHeader';
 import { loanRequestsApi } from '../../api/loanRequests';
 import { organizationApi } from '../../api/organization';
 import { errorMessage } from '../../api/axios';
+import { formatNepaliCurrency } from '../../utils/NepaliConverter';
 
 import AuthImage from '../../components/AuthImage';
 
@@ -468,8 +469,8 @@ export default function LoanRequestForm() {
                       <tr>
                         <td className="border-r border-rule px-3 py-2 font-medium">{loanDetail?.BusinessName || loanDetail?.LoanPurpose || '—'}</td>
                         <td className="border-r border-rule px-3 py-2">{loanDetail?.IncomeSource || '—'}</td>
-                        <td className="border-r border-rule px-3 py-2 font-bold tabular-nums">{loanDetail?.LoanAmount ? `रू ${loanDetail.LoanAmount}` : '—'}</td>
-                        <td className="border-r border-rule px-3 py-2">{loanDetail?.IncomeSourceRs || '—'}</td>
+                        <td className="border-r border-rule px-3 py-2 font-bold tabular-nums">{loanDetail?.LoanAmount ? `रू ${formatNepaliCurrency(loanDetail.LoanAmount)}` : '—'}</td>
+                        <td className="border-r border-rule px-3 py-2">{loanDetail?.IncomeSourceRs ? formatNepaliCurrency(loanDetail.IncomeSourceRs) : '—'}</td>
                         <td className="px-3 py-2">{loanDetail?.LoanType || '—'}</td>
                       </tr>
                     </tbody>
@@ -478,7 +479,7 @@ export default function LoanRequestForm() {
                 <div className="mt-2 text-sm">
                   <span className="font-semibold">ऋणको रकम अक्षरेपी: </span>
                   <span className="font-medium text-ledger-dark">
-                    {loanDetail?.LoanAmount ? `${convertToNepaliWords(loanDetail.LoanAmount)} मात्र` : '—'}
+                    {loanDetail?.LoanAmount ? `${convertToNepaliWords(loanDetail.LoanAmount)} मात्र |` : '—'}
                   </span>
                 </div>
               </div>
@@ -510,7 +511,7 @@ export default function LoanRequestForm() {
                         <td className="px-2 py-2">{[loanDetail?.JamaniDistrict, loanDetail?.JamaniVDCMUN, loanDetail?.JamaniWardNo].filter(Boolean).join(', ') || '—'}</td>
                         <td className="px-2 py-2 tabular-nums">{loanDetail?.JamaniMemberNo || '—'}</td>
                         <td className="px-2 py-2">{loanDetail?.JamaniType || '—'}</td>
-                        <td className="px-2 py-2 font-semibold tabular-nums">{loanDetail?.JamaniTypeRs ? `रू ${loanDetail.JamaniTypeRs}` : '—'}</td>
+                        <td className="px-2 py-2 font-semibold tabular-nums">{loanDetail?.JamaniTypeRs ? `रू ${formatNepaliCurrency(loanDetail.JamaniTypeRs)}` : '—'}</td>
                       </tr>
                     </tbody>
                   </table>

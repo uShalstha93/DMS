@@ -5,7 +5,7 @@ import BackLink from '../../components/BackLink';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { loanApplicationsApi } from '../../api/loanApplications';
 import { errorMessage } from '../../api/axios';
-import { convertToNepaliNumber } from '../../utils/NepaliConverter';
+import { convertToNepaliNumber, formatNepaliCurrency } from '../../utils/NepaliConverter';
 import { convertToNepaliWords } from '../../utils/NumberToNepaliWordConverter';
 
 export default function LoanApplicationPrint() {
@@ -108,7 +108,7 @@ export default function LoanApplicationPrint() {
                 </span>{' '}
                 रु.{' '}
                 <span className="font-bold border-b border-black px-2 pb-0.5">
-                  {convertToNepaliNumber(app.LoanAmount) || app.LoanAmount}
+                  {convertToNepaliNumber(formatNepaliCurrency(app.LoanAmount)) || formatNepaliCurrency(app.LoanAmount)}
                 </span>{' '}
                 (अक्षरेपी रु.{' '}
                 <span className="font-bold border-b border-black px-2 pb-0.5">

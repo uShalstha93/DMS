@@ -8,7 +8,7 @@ import PageHeader from '../../components/PageHeader';
 import StatusBadge from '../../components/StatusBadge';
 import { loanManjurinaamaApi } from '../../api/loanManjurinaama';
 import { errorMessage } from '../../api/axios';
-import { convertToNepaliNumber } from '../../utils/NepaliConverter';
+import { convertToNepaliNumber, formatNepaliCurrency } from '../../utils/NepaliConverter';
 import { convertToNepaliWords } from '../../utils/NumberToNepaliWordConverter';
 import { calculateAgeFromNepaliDate } from '../../utils/CalcAge';
 
@@ -84,8 +84,8 @@ export default function ViewLoanManjurinaama() {
           role="status"
           aria-live="polite"
           className={`mb-4 flex items-center justify-between rounded-md p-3 text-sm ${message.type === 'ok'
-              ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
-              : 'border border-red-200 bg-red-50 text-red-800'
+            ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+            : 'border border-red-200 bg-red-50 text-red-800'
             }`}
         >
           <span>{message.text}</span>
@@ -137,7 +137,7 @@ export default function ViewLoanManjurinaama() {
               <strong>{convertToNepaliNumber(m.RateOfInterest) || m.RateOfInterest || '…'}%</strong> का दरले ब्याज बुझाउने गरि आजका मिति देखि{' '}
               <strong>{convertToNepaliNumber(m.LoanPeriodYear) || m.LoanPeriodYear || '०'}</strong> वर्ष{' '}
               <strong>{convertToNepaliNumber(m.LoanPeriodMonth) || m.LoanPeriodMonth || '०'}</strong> महिना भित्रमा सावा ब्याज किस्ताबन्दीमा बुझाउने गरि रु.{' '}
-              <strong>{convertToNepaliNumber(m.LoanAmount) || m.LoanAmount || '………'}</strong> (अक्षरेपी रु.{' '}
+              <strong>{convertToNepaliNumber(formatNepaliCurrency(m.LoanAmount)) || formatNepaliCurrency(m.LoanAmount) || '………'}</strong> (अक्षरेपी रु.{' '}
               <strong>{loanWords || '……………'}</strong> मात्र) ऋण लिनका लागि{' '}
               <strong>{mem?.Province || '……'}</strong> प्रदेश <strong>{mem?.District || '……'}</strong> जिल्ला{' '}
               <strong>{mem?.MUNVDC || '……'}</strong> वडा नं.{' '}
@@ -295,7 +295,7 @@ export default function ViewLoanManjurinaama() {
 
               <div className="flex items-center justify-between border-b pb-3">
                 <span className="text-slate-600">ऋण रकम:</span>
-                <span className="font-semibold text-slate-900">{m.LoanAmount ? `रु. ${m.LoanAmount}` : '—'}</span>
+                <span className="font-semibold text-slate-900">{m.LoanAmount ? `रु. ${formatNepaliCurrency(m.LoanAmount)}` : '—'}</span>
               </div>
 
               <div className="flex items-center justify-between border-b pb-3">

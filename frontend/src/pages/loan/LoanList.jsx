@@ -8,6 +8,7 @@ import StatusBadge from '../../components/StatusBadge';
 import { errorMessage } from '../../api/axios';
 import { loansApi } from '../../api/loans';
 import { selectCan } from '../../store/authSlice';
+import { formatNepaliCurrency } from '../../utils/NepaliConverter';
 
 const PER_PAGE = 15;
 
@@ -68,9 +69,8 @@ export default function LoanList() {
       {message.text && (
         <p
           role="alert"
-          className={`mb-4 rounded-md px-3 py-2 text-sm ${
-            message.type === 'ok' ? 'bg-ledger-tint text-ledger-dark' : 'bg-stamp-tint text-stamp'
-          }`}
+          className={`mb-4 rounded-md px-3 py-2 text-sm ${message.type === 'ok' ? 'bg-ledger-tint text-ledger-dark' : 'bg-stamp-tint text-stamp'
+            }`}
         >
           {message.text}
         </p>
@@ -121,7 +121,7 @@ export default function LoanList() {
                       <td className="px-4 py-3 tabular-nums">{l.MemberNo || '—'}</td>
                       <td className="px-4 py-3">{l.MemberName || '—'}</td>
                       <td className="px-4 py-3">{l.LoanType || '—'}</td>
-                      <td className="px-4 py-3 tabular-nums">{l.LoanAmount ? `रू ${l.LoanAmount}` : '—'}</td>
+                      <td className="px-4 py-3 tabular-nums">{l.LoanAmount ? `रू ${formatNepaliCurrency(l.LoanAmount)}` : '—'}</td>
                       <td className="px-4 py-3">{l.LoanPurpose || '—'}</td>
                       {allBranches && <td className="px-4 py-3">{l.branch_name || l.BranchID}</td>}
                       <td className="px-4 py-3">

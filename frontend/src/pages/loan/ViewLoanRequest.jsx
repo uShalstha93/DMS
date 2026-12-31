@@ -8,7 +8,7 @@ import PageHeader from '../../components/PageHeader';
 import StatusBadge from '../../components/StatusBadge';
 import { loanRequestsApi } from '../../api/loanRequests';
 import { errorMessage } from '../../api/axios';
-import { convertToNepaliNumber } from '../../utils/NepaliConverter';
+import { convertToNepaliNumber, formatNepaliCurrency } from '../../utils/NepaliConverter';
 import { calculateAgeFromNepaliDate } from '../../utils/CalcAge';
 import { convertToNepaliWords } from '../../utils/NumberToNepaliWordConverter';
 
@@ -172,11 +172,11 @@ export default function ViewLoanRequest() {
                   <p><span className="text-slate-600">परियोजना वा व्यवसाय:</span> <span className="font-semibold">{l?.BusinessName || l?.LoanPurpose || '—'}</span></p>
                   <p><span className="text-slate-600">ऋणको किसिम:</span> <span>{l?.LoanType || '—'}</span></p>
                   <p><span className="text-slate-600">मेरो लगानी (श्रोत):</span> <span>{l?.IncomeSource || '—'}</span></p>
-                  <p><span className="text-slate-600">ऋण रकम:</span> <span className="font-bold text-ledger-dark">रू {l?.LoanAmount || '—'}</span></p>
-                  <p><span className="text-slate-600">जम्मा लागत:</span> <span>रू {l?.IncomeSourceRs || '—'}</span></p>
+                  <p><span className="text-slate-600">ऋण रकम:</span> <span className="font-bold text-ledger-dark">रू {formatNepaliCurrency(l?.LoanAmount) || '—'}</span></p>
+                  <p><span className="text-slate-600">जम्मा लागत:</span> <span>रू {formatNepaliCurrency(l?.IncomeSourceRs) || '—'}</span></p>
                 </div>
                 <p className="mt-2 font-medium text-slate-700">
-                  अक्षरेपी: <span className="text-ledger-dark">{l?.LoanAmount ? `${convertToNepaliWords(l.LoanAmount)} मात्र` : '—'}</span>
+                  अक्षरेपी: <span className="text-ledger-dark">{l?.LoanAmount ? `${convertToNepaliWords(l.LoanAmount)} मात्र |` : '—'}</span>
                 </p>
               </div>
             </div>
@@ -189,7 +189,7 @@ export default function ViewLoanRequest() {
                   <p><span className="text-slate-600">जमानी बस्ने:</span> <span className="font-medium">{l?.JamaniName || '—'}</span></p>
                   <p><span className="text-slate-600">सदस्यता नं:</span> <span>{l?.JamaniMemberNo || '—'}</span></p>
                   <p><span className="text-slate-600">ठेगाना:</span> <span>{[l?.JamaniDistrict, l?.JamaniVDCMUN, l?.JamaniWardNo].filter(Boolean).join(', ') || '—'}</span></p>
-                  <p><span className="text-slate-600">कबोल रकम:</span> <span>रू {l?.JamaniTypeRs || '—'}</span></p>
+                  <p><span className="text-slate-600">कबोल रकम:</span> <span>रू {formatNepaliCurrency(l?.JamaniTypeRs) || '—'}</span></p>
                 </div>
               </div>
             </div>
@@ -234,11 +234,11 @@ export default function ViewLoanRequest() {
               <h4 className="mb-3 font-bold text-ink">कार्यालय प्रयोजन विवरण (Office Review):</h4>
               <div className="space-y-2 text-slate-700">
                 <p>• आम्दानीको प्रमुख श्रोत: <span className="font-semibold text-ink">{r.IncomeSource || '—'}</span></p>
-                <p>• जम्मा शेयर रकम: रु. {r.TotalShareAmount || '०'} | मासिक बचत: रु. {r.TotalMonthlySaving || '०'} | नियमित बचत: {r.RegularSaving || '—'}</p>
-                <p>• ऋण विभाग सिफारिश रकम: <span className="font-bold text-ledger-dark">रू {r.Sifarish8LoanAmount || '—'}</span> (मिति: {r.Sifarish8LoanDate || '—'})</p>
-                <p>• व्यवस्थापक सिफारिश रकम: <span className="font-bold text-ledger-dark">रू {r.Sifarish9LoanAmount || '—'}</span> (मिति: {r.Sifarish9LoanDate || '—'})</p>
-                <p>• ऋण उपसमिति स्वीकृत रकम: <span className="font-bold text-ledger-dark">रू {r.UpasamitiApprovedLoanAmount || '—'}</span> (बैठक नं. {r.UpasamitiMeetingNo || '—'}{r.UpasamitiMeetingDate ? `, बैठक मिति: ${r.UpasamitiMeetingDate}` : ''}{r.UpasamitiApprovedLoanDate ? `, निर्णय मिति: ${r.UpasamitiApprovedLoanDate}` : ''})</p>
-                <p>• संचालक समिति स्वीकृत रकम: <span className="font-bold text-ledger-dark">रू {r.SanchalakApprovedLoanAmount || '—'}</span> (बैठक नं. {r.SanchalakMeetingNo || '—'}{r.SanchalakMeetingDate ? `, बैठक मिति: ${r.SanchalakMeetingDate}` : ''}{r.SanchalakApprovedLoanDate ? `, निर्णय मिति: ${r.SanchalakApprovedLoanDate}` : ''})</p>
+                <p>• जम्मा शेयर रकम: रु. {formatNepaliCurrency(r.TotalShareAmount) || '०'} | मासिक बचत: रु. {formatNepaliCurrency(r.TotalMonthlySaving) || '०'} | नियमित बचत: {r.RegularSaving || '—'}</p>
+                <p>• ऋण विभाग सिफारिश रकम: <span className="font-bold text-ledger-dark">रू {formatNepaliCurrency(r.Sifarish8LoanAmount) || '—'}</span> (मिति: {r.Sifarish8LoanDate || '—'})</p>
+                <p>• व्यवस्थापक सिफारिश रकम: <span className="font-bold text-ledger-dark">रू {formatNepaliCurrency(r.Sifarish9LoanAmount) || '—'}</span> (मिति: {r.Sifarish9LoanDate || '—'})</p>
+                <p>• ऋण उपसमिति स्वीकृत रकम: <span className="font-bold text-ledger-dark">रू {formatNepaliCurrency(r.UpasamitiApprovedLoanAmount) || '—'}</span> (बैठक नं. {r.UpasamitiMeetingNo || '—'}{r.UpasamitiMeetingDate ? `, बैठक मिति: ${r.UpasamitiMeetingDate}` : ''}{r.UpasamitiApprovedLoanDate ? `, निर्णय मिति: ${r.UpasamitiApprovedLoanDate}` : ''})</p>
+                <p>• संचालक समिति स्वीकृत रकम: <span className="font-bold text-ledger-dark">रू {formatNepaliCurrency(r.SanchalakApprovedLoanAmount) || '—'}</span> (बैठक नं. {r.SanchalakMeetingNo || '—'}{r.SanchalakMeetingDate ? `, बैठक मिति: ${r.SanchalakMeetingDate}` : ''}{r.SanchalakApprovedLoanDate ? `, निर्णय मिति: ${r.SanchalakApprovedLoanDate}` : ''})</p>
               </div>
             </div>
           </div>
@@ -256,6 +256,10 @@ export default function ViewLoanRequest() {
               <div className="flex items-center justify-between">
                 <span className="text-slate-600">दर्ता मिति:</span>
                 <span className="font-medium">{r.EntryDate || '—'}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-600">दर्ता गर्ने:</span>
+                <span className="font-medium text-slate-900">{r.CreatedByName || '—'}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-600">शाखा:</span>
@@ -309,12 +313,12 @@ export default function ViewLoanRequest() {
             {/* Print Action when approved */}
             {isApproved && (
               <div className="mt-4 border-t border-rule pt-4">
-                <Link
+                {/* <Link
                   to={`/loan/request/print/${id}`}
                   className="btn-primary flex w-full items-center justify-center gap-2"
                 >
                   <Printer size={16} />A4 प्रिन्ट गर्नुहोस्
-                </Link>
+                </Link> */}
                 <p className="mt-1 text-center text-xs text-slate-500">
                   प्रमाणित भएको हुनाले २ पाना A4 साइजमा प्रिन्ट गर्न मिल्छ।
                 </p>

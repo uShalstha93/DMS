@@ -5,7 +5,7 @@ import BackLink from '../../components/BackLink';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { loanRulesApi } from '../../api/loanRules';
 import { errorMessage } from '../../api/axios';
-import { convertToNepaliNumber } from '../../utils/NepaliConverter';
+import { convertToNepaliNumber, formatNepaliCurrency } from '../../utils/NepaliConverter';
 import { convertToNepaliWords } from '../../utils/NumberToNepaliWordConverter';
 
 export default function LoanRulesPrint() {
@@ -85,7 +85,7 @@ export default function LoanRulesPrint() {
               <p>
                 १. ऋणी सदस्यले ऋण लिदा तमसुकमा लेखिएको बमोजिम मासिक ब्याज र किस्ता वापत रु.{' '}
                 <span className="font-bold underline px-1">
-                  {convertToNepaliNumber(rule.LoanAmount) || rule.LoanAmount}
+                  {convertToNepaliNumber(formatNepaliCurrency(rule.LoanAmount)) || formatNepaliCurrency(rule.LoanAmount)}
                 </span>{' '}
                 | (अक्षरेपी{' '}
                 <span className="font-bold underline px-1">

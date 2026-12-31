@@ -8,7 +8,7 @@ import PageHeader from '../../components/PageHeader';
 import StatusBadge from '../../components/StatusBadge';
 import { loanPratigyaApi } from '../../api/loanPratigya';
 import { errorMessage } from '../../api/axios';
-import { convertToNepaliNumber } from '../../utils/NepaliConverter';
+import { convertToNepaliNumber, formatNepaliCurrency } from '../../utils/NepaliConverter';
 
 export default function ViewLoanPratigya() {
   const { id } = useParams();
@@ -80,8 +80,8 @@ export default function ViewLoanPratigya() {
           role="status"
           aria-live="polite"
           className={`mb-4 flex items-center justify-between rounded-md p-3 text-sm ${message.type === 'ok'
-              ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
-              : 'border border-red-200 bg-red-50 text-red-800'
+            ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+            : 'border border-red-200 bg-red-50 text-red-800'
             }`}
         >
           <span>{message.text}</span>
@@ -218,7 +218,7 @@ export default function ViewLoanPratigya() {
 
               <div className="flex items-center justify-between border-b pb-3">
                 <span className="text-slate-600">ऋण रकम:</span>
-                <span className="font-semibold text-slate-900">{l?.LoanAmount ? `रु. ${l.LoanAmount}` : '—'}</span>
+                <span className="font-semibold text-slate-900">{l?.LoanAmount ? `रु. ${formatNepaliCurrency(l.LoanAmount)}` : '—'}</span>
               </div>
 
               <div className="flex items-center justify-between border-b pb-3">

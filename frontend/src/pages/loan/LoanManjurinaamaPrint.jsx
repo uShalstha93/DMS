@@ -5,7 +5,7 @@ import BackLink from '../../components/BackLink';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { loanManjurinaamaApi } from '../../api/loanManjurinaama';
 import { errorMessage } from '../../api/axios';
-import { convertToNepaliNumber } from '../../utils/NepaliConverter';
+import { convertToNepaliNumber, formatNepaliCurrency } from '../../utils/NepaliConverter';
 import { convertToNepaliWords } from '../../utils/NumberToNepaliWordConverter';
 import { calculateAgeFromNepaliDate } from '../../utils/CalcAge';
 
@@ -94,7 +94,7 @@ export default function LoanManjurinaamaPrint() {
                 <strong>{convertToNepaliNumber(m.RateOfInterest) || m.RateOfInterest || '…'}%</strong> का दरले ब्याज बुझाउने गरि आजका मिति देखि{' '}
                 <strong>{convertToNepaliNumber(m.LoanPeriodYear) || m.LoanPeriodYear || '०'}</strong> वर्ष{' '}
                 <strong>{convertToNepaliNumber(m.LoanPeriodMonth) || m.LoanPeriodMonth || '०'}</strong> महिना भित्रमा सावा ब्याज किस्ताबन्दीमा बुझाउने गरि रु.{' '}
-                <strong>{convertToNepaliNumber(m.LoanAmount) || m.LoanAmount || '………'}</strong> (अक्षरेपी रु.{' '}
+                <strong>{convertToNepaliNumber(formatNepaliCurrency(m.LoanAmount)) || formatNepaliCurrency(m.LoanAmount) || '………'}</strong> (अक्षरेपी रु.{' '}
                 <strong>{loanWords || '……………'}</strong> मात्र) ऋण लिनका लागि{' '}
                 <strong>{mem?.Province || '……'}</strong> प्रदेश <strong>{mem?.District || '……'}</strong> जिल्ला{' '}
                 <strong>{mem?.MUNVDC || '……'}</strong> वडा नं.{' '}

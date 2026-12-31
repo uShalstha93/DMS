@@ -5,7 +5,7 @@ import BackLink from '../../components/BackLink';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { loanPersonalTamasukApi } from '../../api/loanPersonalTamasuk';
 import { errorMessage } from '../../api/axios';
-import { convertToNepaliNumber } from '../../utils/NepaliConverter';
+import { convertToNepaliNumber, formatNepaliCurrency } from '../../utils/NepaliConverter';
 import { convertToNepaliWords } from '../../utils/NumberToNepaliWordConverter';
 
 export default function LoanPersonalTamasukPrint() {
@@ -146,7 +146,7 @@ export default function LoanPersonalTamasukPrint() {
                       <strong>{t.BorrowerName || mem?.FullName || '………………'}</strong> ले संस्थाका ऋण
                       व्यवस्थापन कार्यबिधि तथा तत्सम्बन्धी कानुनी प्रकृया समेत पढीबाची सुनाउदा चित्त
                       बुझाई सहिछाप गरी ऋण लिएकोले आजकै मितिमा ने. रू.{' '}
-                      <strong>{convertToNepaliNumber(t.LoanAmount) || '………'}</strong> (अक्षरेपी रु.{' '}
+                      <strong>{convertToNepaliNumber(formatNepaliCurrency(t.LoanAmount)) || formatNepaliCurrency(t.LoanAmount) || '………'}</strong> (अक्षरेपी रु.{' '}
                       <strong>{loanWords || '…………………'}</strong>) मात्र लगानी गरियो |
                     </p>
                   </div>
@@ -215,7 +215,7 @@ export default function LoanPersonalTamasukPrint() {
                   <strong>{convertToNepaliNumber(t.LoanApplicationDate) || '…………'}</strong> मा
                   पेश गरेको ऋण निवेदनमा उल्लेखित शर्तहरु र तपसिल बमोजिमका धनजमानी राखी संस्थाको
                   स्वीकृत ऋण व्यवस्थापन कार्यविधि तथा निर्देशन समेतलाई पालना गर्ने गरी आजका मितिमा रु.{' '}
-                  <strong>{convertToNepaliNumber(t.LoanAmount) || '………'}</strong> (अक्षरेपी रु.{' '}
+                  <strong>{convertToNepaliNumber(formatNepaliCurrency(t.LoanAmount)) || formatNepaliCurrency(t.LoanAmount) || '………'}</strong> (अक्षरेपी रु.{' '}
                   <strong>{loanWords || '…………………'}</strong> मात्र |) ऋण लिएको ठिक साँचो हो |
                 </p>
 
@@ -266,7 +266,7 @@ export default function LoanPersonalTamasukPrint() {
                           </td>
                           <td className="border-r border-black p-1.5">{j.JamaniAddress || '—'}</td>
                           <td className="border-r border-black p-1.5 font-bold">
-                            {j.JamaniAmount ? `रु. ${convertToNepaliNumber(j.JamaniAmount)}` : '—'}
+                            {j.JamaniAmount ? `रु. ${convertToNepaliNumber(formatNepaliCurrency(j.JamaniAmount))}` : '—'}
                           </td>
                           <td className="p-1.5 h-10"></td>
                         </tr>

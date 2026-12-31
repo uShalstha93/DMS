@@ -8,7 +8,7 @@ import PageHeader from '../../components/PageHeader';
 import StatusBadge from '../../components/StatusBadge';
 import { loanRulesApi } from '../../api/loanRules';
 import { errorMessage } from '../../api/axios';
-import { convertToNepaliNumber } from '../../utils/NepaliConverter';
+import { convertToNepaliNumber, formatNepaliCurrency } from '../../utils/NepaliConverter';
 import { convertToNepaliWords } from '../../utils/NumberToNepaliWordConverter';
 
 export default function ViewLoanRules() {
@@ -148,7 +148,7 @@ export default function ViewLoanRules() {
           <div className="text-sm text-slate-800 leading-relaxed text-justify space-y-3 mb-8">
             <p>
               १. ऋणी सदस्यले ऋण लिदा तमसुकमा लेखिएको बमोजिम मासिक ब्याज र किस्ता वापत रु.{' '}
-              <strong>{convertToNepaliNumber(rule.LoanAmount) || rule.LoanAmount}</strong> | (अक्षरेपी रु.{' '}
+              <strong>{convertToNepaliNumber(formatNepaliCurrency(rule.LoanAmount)) || formatNepaliCurrency(rule.LoanAmount)}</strong> | (अक्षरेपी रु.{' '}
               <strong>{loanWords}</strong> मात्र) तोकिएको समयमा भुक्तानी गर्नु पर्ने छ |
             </p>
             <p>२. तपाईले लिनु भएको ऋणको किस्ता र ब्याज हरेक किस्ताको समय अवधि भित्र बुझाउनु पर्छ |</p>

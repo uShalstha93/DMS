@@ -8,7 +8,7 @@ import PageHeader from '../../components/PageHeader';
 import StatusBadge from '../../components/StatusBadge';
 import { loanDhitoTamasukApi } from '../../api/loanDhitoTamasuk';
 import { errorMessage } from '../../api/axios';
-import { convertToNepaliNumber } from '../../utils/NepaliConverter';
+import { convertToNepaliNumber, formatNepaliCurrency } from '../../utils/NepaliConverter';
 import { convertToNepaliWords } from '../../utils/NumberToNepaliWordConverter';
 import { date as formatDate } from '../../utils/format';
 
@@ -182,7 +182,7 @@ export default function ViewLoanDhitoTamasuk() {
                     <strong>{t.BorrowerName || mem?.FullName || '—'}</strong> ले संस्थाका ऋण
                     व्यवस्थापन कार्यबिधि तथा तत्सम्बन्धी कानुनी प्रकृया समेत पढीबाची सुनाउदा चित्त
                     बुझाई सहिछाप गरी ऋण लिएकोले आजकै मितिमा ने. रू.{' '}
-                    <strong>{convertToNepaliNumber(t.LoanAmount) || '—'}</strong> (अक्षरेपी रु.{' '}
+                    <strong>{convertToNepaliNumber(formatNepaliCurrency(t.LoanAmount)) || formatNepaliCurrency(t.LoanAmount) || '—'}</strong> (अक्षरेपी रु.{' '}
                     <strong>{loanWords || '—'}</strong>) मात्र लगानी गरियो |
                   </p>
                 </div>
@@ -249,7 +249,7 @@ export default function ViewLoanDhitoTamasuk() {
                 लागि मिति <strong>{convertToNepaliNumber(t.LoanApplicationDate) || '—'}</strong> मा
                 पेश गरेको ऋण निवेदनमा उल्लेखित शर्तहरु र तपसिल बमोजिमका धनजमानी राखी संस्थाको
                 स्वीकृत ऋण व्यवस्थापन कार्यविधि तथा निर्देशन समेतलाई पालना गर्ने गरी आजका मितिमा रु.{' '}
-                <strong>{convertToNepaliNumber(t.LoanAmount) || '—'}</strong> (अक्षरेपी रु.{' '}
+                <strong>{convertToNepaliNumber(formatNepaliCurrency(t.LoanAmount)) || formatNepaliCurrency(t.LoanAmount) || '—'}</strong> (अक्षरेपी रु.{' '}
                 <strong>{loanWords || '—'}</strong> मात्र |) ऋण लिएको ठिक साँचो हो |
               </p>
 

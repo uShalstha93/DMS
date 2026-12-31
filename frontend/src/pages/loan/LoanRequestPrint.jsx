@@ -6,7 +6,7 @@ import { ArrowLeft, Printer } from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
 import { loanRequestsApi } from '../../api/loanRequests';
 import { errorMessage } from '../../api/axios';
-import { convertToNepaliNumber } from '../../utils/NepaliConverter';
+import { convertToNepaliNumber, formatNepaliCurrency } from '../../utils/NepaliConverter';
 import { calculateAgeFromNepaliDate } from '../../utils/CalcAge';
 import { convertToNepaliWords } from '../../utils/NumberToNepaliWordConverter';
 
@@ -201,8 +201,8 @@ export default function LoanRequestPrint() {
                   <tr>
                     <td className="border border-black px-2 py-1 font-medium">{l?.BusinessName || l?.LoanPurpose || '—'}</td>
                     <td className="border border-black px-2 py-1">{l?.IncomeSource || '—'}</td>
-                    <td className="border border-black px-2 py-1 font-bold">{l?.LoanAmount ? `रू ${l.LoanAmount}` : '—'}</td>
-                    <td className="border border-black px-2 py-1">{l?.IncomeSourceRs || '—'}</td>
+                    <td className="border border-black px-2 py-1 font-bold">{l?.LoanAmount ? `रू ${formatNepaliCurrency(l.LoanAmount)}` : '—'}</td>
+                    <td className="border border-black px-2 py-1">{l?.IncomeSourceRs ? `रू ${formatNepaliCurrency(l.IncomeSourceRs)}` : '—'}</td>
                     <td className="border border-black px-2 py-1">{l?.LoanType || '—'}</td>
                   </tr>
                 </tbody>
@@ -210,7 +210,7 @@ export default function LoanRequestPrint() {
               <p className="mt-1 text-xs">
                 <span className="font-bold">ऋणको रकम अक्षरेपी: </span>
                 <span className="underline decoration-dotted underline-offset-4">
-                  {l?.LoanAmount ? `${convertToNepaliWords(l.LoanAmount)} मात्र` : '—'}
+                  {l?.LoanAmount ? `${convertToNepaliWords(l.LoanAmount)} मात्र |` : '—'}
                 </span>
               </p>
             </div>
@@ -242,7 +242,7 @@ export default function LoanRequestPrint() {
                     <td className="border border-black px-2 py-1">{[l?.JamaniDistrict, l?.JamaniVDCMUN, l?.JamaniWardNo].filter(Boolean).join(', ') || '—'}</td>
                     <td className="border border-black px-1 py-1 text-center">{l?.JamaniMemberNo || '—'}</td>
                     <td className="border border-black px-2 py-1">{l?.JamaniType || '—'}</td>
-                    <td className="border border-black px-2 py-1 font-bold">{l?.JamaniTypeRs ? `रू ${l.JamaniTypeRs}` : '—'}</td>
+                    <td className="border border-black px-2 py-1 font-bold">{l?.JamaniTypeRs ? `रू ${formatNepaliCurrency(l.JamaniTypeRs)}` : '—'}</td>
                     <td className="border border-black px-2 py-1"></td>
                   </tr>
                 </tbody>
@@ -363,9 +363,9 @@ export default function LoanRequestPrint() {
                 </thead>
                 <tbody>
                   <tr>
-                    <td className="border border-black px-2 py-1 font-medium">{r.TotalShareAmount ? `रु ${r.TotalShareAmount}` : '—'}</td>
-                    <td className="border border-black px-2 py-1">{r.TotalMonthlySaving ? `रु ${r.TotalMonthlySaving}` : '—'}</td>
-                    <td className="border border-black px-2 py-1">{r.MonthlySavingRate || '—'}</td>
+                    <td className="border border-black px-2 py-1 font-medium">{formatNepaliCurrency(r.TotalShareAmount) || '—'}</td>
+                    <td className="border border-black px-2 py-1">{formatNepaliCurrency(r.TotalMonthlySaving) || '—'}</td>
+                    <td className="border border-black px-2 py-1">{formatNepaliCurrency(r.MonthlySavingRate) || '—'}</td>
                     <td className="border border-black px-2 py-1">{r.DepositUptoDate ? convertToNepaliNumber(r.DepositUptoDate) : '—'}</td>
                     <td className="border border-black px-2 py-1">{r.RegularSaving || '—'}</td>
                     <td className="border border-black px-2 py-1"></td>
@@ -395,7 +395,7 @@ export default function LoanRequestPrint() {
                     <td className="border border-black px-1 py-1">{r.HasFixedSaving ? 'छ' : 'छैन'}</td>
                     <td className="border border-black px-1 py-1">{r.HasOtherSaving ? 'छ' : 'छैन'}</td>
                     <td className="border border-black px-1 py-1">{r.HasRemainingLoan ? 'छ' : 'छैन'}</td>
-                    <td className="border border-black px-1 py-1">{r.RemainingInterest ? `रु ${r.RemainingInterest}` : '—'}</td>
+                    <td className="border border-black px-1 py-1">{r.RemainingInterest ? `रु ${formatNepaliCurrency(r.RemainingInterest)}` : '—'}</td>
                   </tr>
                 </tbody>
               </table>
@@ -426,7 +426,7 @@ export default function LoanRequestPrint() {
             <div className="mt-2.5">
               <p className="font-bold text-xs underline mb-1">८. ऋण विभागको सिफारिश:</p>
               <p className="text-justify text-[9pt] leading-relaxed">
-                निजले ऋण मागपत्रमा प्रस्तुत गरेको विवरणहरू पूर्ण रुपमा ठिक छ, निजको संस्थागत कारोबारको विश्लेषण, धितो निरीक्षणबाट प्राप्त प्रतिवेदन लगायतका आधारमा निजको लागि रकम रु. <span className="font-bold underline">{r.Sifarish8LoanAmount ? `रू ${r.Sifarish8LoanAmount}` : '.....................'}</span> | (अक्षरेपी <span className="underline decoration-dotted">{r.Sifarish8LoanAmount ? convertToNepaliWords(r.Sifarish8LoanAmount) : '................................................'}</span>) रुपैयाँ ऋण मागपत्र सिफारिसको लागि पेश गर्दछु।
+                निजले ऋण मागपत्रमा प्रस्तुत गरेको विवरणहरू पूर्ण रुपमा ठिक छ, निजको संस्थागत कारोबारको विश्लेषण, धितो निरीक्षणबाट प्राप्त प्रतिवेदन लगायतका आधारमा निजको लागि रकम रु. <span className="font-bold underline">{r.Sifarish8LoanAmount ? `रू ${formatNepaliCurrency(r.Sifarish8LoanAmount)}` : '.....................'}</span> | (अक्षरेपी <span className="underline decoration-dotted">{r.Sifarish8LoanAmount ? convertToNepaliWords(r.Sifarish8LoanAmount) : '................................................'}</span>) रुपैयाँ ऋण मागपत्र सिफारिसको लागि पेश गर्दछु।
               </p>
               <div className="mt-4 flex items-center justify-between text-xs px-4">
                 <div>
@@ -444,7 +444,7 @@ export default function LoanRequestPrint() {
             <div className="mt-2.5">
               <p className="font-bold text-xs underline mb-1">९. ऋणको स्वीकृत एवं सिफारिश:</p>
               <p className="text-justify text-[9pt] leading-relaxed">
-                ऋण मागकर्ता सदस्यबाट प्राप्त माग फारम, पेश गरिएका कागजात एवं ऋण विभागबाट प्राप्त सिफारिसको आधारमा निज सदस्यलाई उल्लेखित उद्देश्यमा परिचालन गर्ने गरि रु. <span className="font-bold underline">{r.Sifarish9LoanAmount ? `रू ${r.Sifarish9LoanAmount}` : '.....................'}</span> | (अक्षरेपी <span className="underline decoration-dotted">{r.Sifarish9LoanAmount ? convertToNepaliWords(r.Sifarish9LoanAmount) : '................................................'}</span>) ऋण मागपत्र स्वीकृति/सिफारिशको लागि ऋण उपसमितिमा पेश गर्दछु।
+                ऋण मागकर्ता सदस्यबाट प्राप्त माग फारम, पेश गरिएका कागजात एवं ऋण विभागबाट प्राप्त सिफारिसको आधारमा निज सदस्यलाई उल्लेखित उद्देश्यमा परिचालन गर्ने गरि रु. <span className="font-bold underline">{r.Sifarish9LoanAmount ? `रू ${formatNepaliCurrency(r.Sifarish9LoanAmount)}` : '.....................'}</span> | (अक्षरेपी <span className="underline decoration-dotted">{r.Sifarish9LoanAmount ? convertToNepaliWords(r.Sifarish9LoanAmount) : '................................................'}</span>) ऋण मागपत्र स्वीकृति/सिफारिशको लागि ऋण उपसमितिमा पेश गर्दछु।
               </p>
               <div className="mt-4 flex items-center justify-between text-xs px-4">
                 <div>
@@ -462,7 +462,7 @@ export default function LoanRequestPrint() {
             <div className="mt-2.5">
               <p className="font-bold text-xs underline mb-1">१०. ऋण उप-समितिको स्वीकृति वा सिफारिश:</p>
               <p className="text-justify text-[9pt] leading-relaxed">
-                ऋण मागकर्ता सदस्यबाट प्राप्त माग फारम, पेश गरिएका कागजात एवं ऋण विभागबाट प्राप्त सिफारिसको आधारमा निज सदस्यलाई उल्लेखित उद्देश्यमा परिचालन गर्ने गरि ऋण उप-समितिको मिति <span className="font-semibold underline">{r.UpasamitiMeetingDate ? convertToNepaliNumber(r.UpasamitiMeetingDate) : '...............'}</span> को <span className="font-semibold underline">{r.UpasamitiMeetingNo ? convertToNepaliNumber(r.UpasamitiMeetingNo) : '.....'}</span> औं बैठकबाट रु. <span className="font-bold underline">{r.UpasamitiApprovedLoanAmount ? `रू ${r.UpasamitiApprovedLoanAmount}` : '.....................'}</span> | (अक्षरेपी <span className="underline decoration-dotted">{r.UpasamitiApprovedLoanAmount ? convertToNepaliWords(r.UpasamitiApprovedLoanAmount) : '................................................'}</span>) ऋण लगानीको लागि स्वीकृति / सिफारिश गरिएको छ। पूर्ण कागजात र प्रक्रिया पुरा गरि लगानी गर्नको लागि जानकारी गराइन्छ।
+                ऋण मागकर्ता सदस्यबाट प्राप्त माग फारम, पेश गरिएका कागजात एवं ऋण विभागबाट प्राप्त सिफारिसको आधारमा निज सदस्यलाई उल्लेखित उद्देश्यमा परिचालन गर्ने गरि ऋण उप-समितिको मिति <span className="font-semibold underline">{r.UpasamitiMeetingDate ? convertToNepaliNumber(r.UpasamitiMeetingDate) : '...............'}</span> को <span className="font-semibold underline">{r.UpasamitiMeetingNo ? convertToNepaliNumber(r.UpasamitiMeetingNo) : '.....'}</span> औं बैठकबाट रु. <span className="font-bold underline">{r.UpasamitiApprovedLoanAmount ? `रू ${formatNepaliCurrency(r.UpasamitiApprovedLoanAmount)}` : '.....................'}</span> | (अक्षरेपी <span className="underline decoration-dotted">{r.UpasamitiApprovedLoanAmount ? convertToNepaliWords(r.UpasamitiApprovedLoanAmount) : '................................................'}</span>) ऋण लगानीको लागि स्वीकृति / सिफारिश गरिएको छ। पूर्ण कागजात र प्रक्रिया पुरा गरि लगानी गर्नको लागि जानकारी गराइन्छ।
               </p>
               <div className="mt-4 flex items-center justify-between text-xs px-4">
                 <div>
@@ -480,7 +480,7 @@ export default function LoanRequestPrint() {
             <div className="mt-2.5">
               <p className="font-bold text-xs underline mb-1">११. संचालक समितिको स्वीकृति:</p>
               <p className="text-justify text-[9pt] leading-relaxed">
-                ऋण मागकर्ता सदस्यबाट प्राप्त माग फारम, पेश गरिएका कागजात एवं ऋण विभाग साथै ऋण उप-समितिबाट प्राप्त सिफारिसको आधारमा निज सदस्यलाई उल्लेखित उद्देश्यमा परिचालन गर्ने गरि संचालक समितिको मिति <span className="font-semibold underline">{r.SanchalakMeetingDate ? convertToNepaliNumber(r.SanchalakMeetingDate) : '...............'}</span> को <span className="font-semibold underline">{r.SanchalakMeetingNo ? convertToNepaliNumber(r.SanchalakMeetingNo) : '.....'}</span> औं बैठकबाट रु. <span className="font-bold underline">{r.SanchalakApprovedLoanAmount ? `रू ${r.SanchalakApprovedLoanAmount}` : '.....................'}</span> | (अक्षरेपी <span className="underline decoration-dotted">{r.SanchalakApprovedLoanAmount ? convertToNepaliWords(r.SanchalakApprovedLoanAmount) : '................................................'}</span>) ऋण लगानीको लागि स्वीकृत गरिएको छ।
+                ऋण मागकर्ता सदस्यबाट प्राप्त माग फारम, पेश गरिएका कागजात एवं ऋण विभाग साथै ऋण उप-समितिबाट प्राप्त सिफारिसको आधारमा निज सदस्यलाई उल्लेखित उद्देश्यमा परिचालन गर्ने गरि संचालक समितिको मिति <span className="font-semibold underline">{r.SanchalakMeetingDate ? convertToNepaliNumber(r.SanchalakMeetingDate) : '...............'}</span> को <span className="font-semibold underline">{r.SanchalakMeetingNo ? convertToNepaliNumber(r.SanchalakMeetingNo) : '.....'}</span> औं बैठकबाट रु. <span className="font-bold underline">{r.SanchalakApprovedLoanAmount ? `रू ${formatNepaliCurrency(r.SanchalakApprovedLoanAmount)}` : '.....................'}</span> | (अक्षरेपी <span className="underline decoration-dotted">{r.SanchalakApprovedLoanAmount ? convertToNepaliWords(r.SanchalakApprovedLoanAmount) : '................................................'}</span>) ऋण लगानीको लागि स्वीकृत गरिएको छ।
               </p>
               <div className="mt-4 flex items-center justify-between text-xs px-4">
                 <div>

@@ -127,17 +127,15 @@ function PendingLoans() {
             key={t.key}
             type="button"
             onClick={() => setSubTab(t.key)}
-            className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-              subTab === t.key
-                ? 'bg-slate-900 text-white shadow-sm'
-                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
-            }`}
+            className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${subTab === t.key
+              ? 'bg-slate-900 text-white shadow-sm'
+              : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+              }`}
           >
             <span>{t.label}</span>
             <span
-              className={`rounded-full px-1.5 py-0.2 text-[10px] ${
-                subTab === t.key ? 'bg-slate-700 text-white' : 'bg-slate-100 text-slate-600'
-              }`}
+              className={`rounded-full px-1.5 py-0.2 text-[10px] ${subTab === t.key ? 'bg-slate-700 text-white' : 'bg-slate-100 text-slate-600'
+                }`}
             >
               {t.count}
             </span>
@@ -180,7 +178,7 @@ function PendingLoans() {
                       <td className="px-4 py-3 tabular-nums">{l.MemberNo}</td>
                       <td className="px-4 py-3 font-medium">{l.MemberName || '—'}</td>
                       <td className="px-4 py-3">{l.LoanType || '—'}</td>
-                      <td className="px-4 py-3 tabular-nums font-semibold">{l.LoanAmount ? `रू ${l.LoanAmount}` : '—'}</td>
+                      <td className="px-4 py-3 tabular-nums font-semibold">{l.LoanAmount ? `रू ${formatNepaliCurrency(l.LoanAmount)}` : '—'}</td>
                       {allBranches && <td className="px-4 py-3 text-xs text-slate-500">{l.branch_name || l.BranchID}</td>}
                       <td className="px-4 py-3 text-xs font-mono">{l.EntryDate || '—'}</td>
                       <td className="px-4 py-3 text-right">
@@ -235,9 +233,9 @@ function PendingLoans() {
                       </td>
                       <td className="px-4 py-3 text-xs font-mono">{r.EntryDate || '—'}</td>
                       <td className="px-4 py-3">{r.IncomeSource || '—'}</td>
-                      <td className="px-4 py-3 tabular-nums">{r.TotalShareAmount ? `रू ${r.TotalShareAmount}` : '—'}</td>
+                      <td className="px-4 py-3 tabular-nums">{r.TotalShareAmount ? `रू ${formatNepaliCurrency(r.TotalShareAmount)}` : '—'}</td>
                       <td className="px-4 py-3 tabular-nums font-semibold text-emerald-800">
-                        {r.UpasamitiApprovedLoanAmount ? `रू ${r.UpasamitiApprovedLoanAmount}` : '—'}
+                        {r.UpasamitiApprovedLoanAmount ? `रू ${formatNepaliCurrency(r.UpasamitiApprovedLoanAmount)}` : '—'}
                       </td>
                       {allBranches && <td className="px-4 py-3 text-xs text-slate-500">{r.branch_name || r.BranchID}</td>}
                       <td className="px-4 py-3 text-right">
@@ -292,7 +290,7 @@ function PendingLoans() {
                       </td>
                       <td className="px-4 py-3 text-xs font-mono">{a.EntryDate || '—'}</td>
                       <td className="px-4 py-3 tabular-nums font-semibold text-indigo-800">
-                        {a.LoanAmount ? `रू ${a.LoanAmount}` : '—'}
+                        {a.LoanAmount ? `रू ${formatNepaliCurrency(a.LoanAmount)}` : '—'}
                       </td>
                       <td className="px-4 py-3">{a.RateOfInterest ? `${a.RateOfInterest}%` : '—'}</td>
                       <td className="px-4 py-3">
@@ -355,7 +353,7 @@ function PendingLoans() {
                         <div className="text-slate-400">उपस्थित: {rule.VisitDate || '—'}</div>
                       </td>
                       <td className="px-4 py-3 tabular-nums font-semibold text-purple-800">
-                        {rule.LoanAmount ? `रू ${rule.LoanAmount}` : '—'}
+                        {rule.LoanAmount ? `रू ${formatNepaliCurrency(rule.LoanAmount)}` : '—'}
                       </td>
                       <td className="px-4 py-3 text-xs">
                         <div>थप: {rule.AdditionalIntRate ? `${rule.AdditionalIntRate}%` : '—'}</div>
@@ -494,7 +492,7 @@ function PendingLoans() {
                         {m.EntryDate || '—'}
                       </td>
                       <td className="px-4 py-3 tabular-nums font-semibold text-slate-900">
-                        {m.LoanAmount ? `रु. ${m.LoanAmount}` : '—'}
+                        {m.LoanAmount ? `रु. ${formatNepaliCurrency(m.LoanAmount)}` : '—'}
                       </td>
                       <td className="px-4 py-3 text-slate-700">
                         <div className="text-sm font-medium">{m.StaffName || '—'}</div>
@@ -564,7 +562,7 @@ function PendingLoans() {
                         {p.EntryDate || '—'}
                       </td>
                       <td className="px-4 py-3 tabular-nums font-semibold text-slate-900">
-                        {p.LoanAmount ? `रु. ${p.LoanAmount}` : '—'}
+                        {p.LoanAmount ? `रु. ${formatNepaliCurrency(p.LoanAmount)}` : '—'}
                       </td>
                       <td className="px-4 py-3 text-slate-700">
                         <div className="text-sm font-medium">{p.StaffName || '—'}</div>
@@ -639,7 +637,7 @@ function PendingLoans() {
                         {d.EntryDate || '—'}
                       </td>
                       <td className="px-4 py-3 tabular-nums font-semibold text-slate-900">
-                        {d.LoanAmount ? `रु. ${d.LoanAmount}` : '—'}
+                        {d.LoanAmount ? `रु. ${formatNepaliCurrency(d.LoanAmount)}` : '—'}
                       </td>
                       <td className="px-4 py-3 text-xs text-slate-700">
                         <div>तयार: {d.LoanBhibhagPramukh || '—'}</div>
@@ -913,7 +911,7 @@ function PendingLoans() {
                         {pt.EntryDate || '—'}
                       </td>
                       <td className="px-4 py-3 tabular-nums font-semibold text-slate-900">
-                        {pt.LoanAmount ? `रु. ${pt.LoanAmount}` : '—'}
+                        {pt.LoanAmount ? `रु. ${formatNepaliCurrency(pt.LoanAmount)}` : '—'}
                       </td>
                       <td className="px-4 py-3 text-xs text-slate-600">
                         {pt.JamaniName || '—'} {pt.JamaniMemberNo ? `(${pt.JamaniMemberNo})` : ''}
@@ -1109,9 +1107,8 @@ export default function Approvals() {
               role="tab"
               aria-selected={tab === t.key}
               onClick={() => setParams({ tab: t.key })}
-              className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-2 text-sm font-medium ${
-                tab === t.key ? 'border-ledger text-ink' : 'border-transparent text-slate-500 hover:text-ink'
-              }`}
+              className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-2 text-sm font-medium ${tab === t.key ? 'border-ledger text-ink' : 'border-transparent text-slate-500 hover:text-ink'
+                }`}
             >
               {t.label}
               <span className={`rounded-full px-2 text-xs ${t.count > 0 ? 'bg-ledger text-white' : 'bg-paper text-slate-500'}`}>{t.count}</span>

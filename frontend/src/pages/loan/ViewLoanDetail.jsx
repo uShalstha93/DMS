@@ -6,6 +6,7 @@ import PageHeader from '../../components/PageHeader';
 import StatusBadge from '../../components/StatusBadge';
 import { errorMessage } from '../../api/axios';
 import { loansApi } from '../../api/loans';
+import { formatNepaliCurrency } from '../../utils/NepaliConverter';
 
 function Section({ title, children }) {
   return (
@@ -109,7 +110,7 @@ export default function ViewLoanDetail() {
                 <Item label="सदस्य नं.">{l.MemberNo}</Item>
                 <Item label="सदस्यको नाम">{l.MemberName}</Item>
                 <Item label="ऋणको प्रकार">{l.LoanType}</Item>
-                <Item label="ऋण रकम">रू {l.LoanAmount}</Item>
+                <Item label="ऋण रकम">रू {formatNepaliCurrency(l.LoanAmount)}</Item>
                 <Item label="ऋणको उद्देश्य">{l.LoanPurpose}</Item>
                 <Item label="दर्ता मिति">{l.EntryDate}</Item>
                 <Item label="व्यवसाय"><YesNo value={l.HasBusiness} /></Item>
@@ -117,10 +118,10 @@ export default function ViewLoanDetail() {
                   <>
                     <Item label="व्यापार PAN">{l.BusinessPAN}</Item>
                     <Item label="व्यवसायको नाम">{l.BusinessName}</Item>
-                    <Item label="आयको स्रोत">{l.IncomeSource}</Item>
-                    <Item label="आय (रू)">{l.IncomeSourceRs}</Item>
                   </>
                 ) : null}
+                <Item label="आयको स्रोत">{l.IncomeSource}</Item>
+                <Item label="आय (रू)">{formatNepaliCurrency(l.IncomeSourceRs)}</Item>
               </dl>
             </Section>
 
@@ -152,7 +153,7 @@ export default function ViewLoanDetail() {
                     <Item label="न.पा./गा.पा.">{l.JamaniVDCMUN}</Item>
                     <Item label="वडा नं.">{l.JamaniWardNo}</Item>
                     <Item label="जमानीको प्रकार">{l.JamaniType}</Item>
-                    <Item label="जमानी रकम (रू)">{l.JamaniTypeRs}</Item>
+                    <Item label="जमानी रकम (रू)">{formatNepaliCurrency(l.JamaniTypeRs)}</Item>
                   </>
                 ) : null}
               </dl>

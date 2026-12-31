@@ -8,7 +8,7 @@ import PageHeader from '../../components/PageHeader';
 import StatusBadge from '../../components/StatusBadge';
 import { loanPariwarikSwikritiApi } from '../../api/loanPariwarikSwikriti';
 import { errorMessage } from '../../api/axios';
-import { convertToNepaliNumber } from '../../utils/NepaliConverter';
+import { convertToNepaliNumber, formatNepaliCurrency } from '../../utils/NepaliConverter';
 import { convertToNepaliWords } from '../../utils/NumberToNepaliWordConverter';
 import { calculateAgeFromNepaliDate } from '../../utils/CalcAge';
 
@@ -136,7 +136,7 @@ export default function ViewLoanPariwarikSwikriti() {
               <strong>{p.LoanPurpose || '……'}</strong> परियोजनाको निमित्त{' '}
               <strong>{convertToNepaliNumber(p.LoanPeriodYear) || p.LoanPeriodYear || '०'}</strong> वर्ष{' '}
               <strong>{convertToNepaliNumber(p.LoanPeriodMonth) || p.LoanPeriodMonth || '०'}</strong> महिनाको रु.{' '}
-              <strong>{convertToNepaliNumber(p.LoanAmount) || p.LoanAmount || '………'}</strong> (अक्षरेपी रु.{' '}
+              <strong>{convertToNepaliNumber(formatNepaliCurrency(p.LoanAmount)) || formatNepaliCurrency(p.LoanAmount) || '………'}</strong> (अक्षरेपी रु.{' '}
               <strong>{loanWords || '……………'}</strong> मात्र) ऋण लिन लागेको भन्ने बारे घर सल्लाह भई पारिवारिक स्वीकृतिको लागि ऋणीको नाता{' '}
               <strong>{p.RelativeGrandfatherName || '…………'}</strong> को नाती/नातिनी{' '}
               <strong>{p.RelativeFatherName || '…………'}</strong> को छोरा/छोरी{' '}
@@ -219,7 +219,7 @@ export default function ViewLoanPariwarikSwikriti() {
 
               <div className="flex items-center justify-between border-b pb-3">
                 <span className="text-slate-600">ऋण रकम:</span>
-                <span className="font-semibold text-slate-900">{p.LoanAmount ? `रु. ${p.LoanAmount}` : '—'}</span>
+                <span className="font-semibold text-slate-900">{p.LoanAmount ? `रु. ${formatNepaliCurrency(p.LoanAmount)}` : '—'}</span>
               </div>
 
               <div className="flex items-center justify-between border-b pb-3">

@@ -9,6 +9,7 @@ import StatusBadge from '../../components/StatusBadge';
 import { errorMessage } from '../../api/axios';
 import { loanApplicationsApi } from '../../api/loanApplications';
 import { selectCan } from '../../store/authSlice';
+import { formatNepaliCurrency } from '../../utils/NepaliConverter';
 
 const PER_PAGE = 15;
 
@@ -147,7 +148,7 @@ export default function LoanApplicationList() {
                       <div className="text-xs text-slate-400">{r.LoanType || '—'}</div>
                     </td>
                     <td className="px-4 py-3 text-slate-600 font-mono text-xs">{r.EntryDate || '—'}</td>
-                    <td className="px-4 py-3 font-semibold text-slate-900">{r.LoanAmount ? `रु. ${r.LoanAmount}` : '—'}</td>
+                    <td className="px-4 py-3 font-semibold text-slate-900">{r.LoanAmount ? `रु. ${formatNepaliCurrency(r.LoanAmount)}` : '—'}</td>
                     <td className="px-4 py-3 text-slate-600">{r.RateOfInterest ? `${r.RateOfInterest}%` : '—'}</td>
                     <td className="px-4 py-3">
                       <div className="text-sm text-slate-900">{r.StaffName || '—'}</div>

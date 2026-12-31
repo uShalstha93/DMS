@@ -8,6 +8,7 @@ import StatusBadge from '../../components/StatusBadge';
 import { errorMessage } from '../../api/axios';
 import { loanRequestsApi } from '../../api/loanRequests';
 import { selectCan } from '../../store/authSlice';
+import { formatNepaliCurrency } from '../../utils/NepaliConverter';
 
 const PER_PAGE = 15;
 
@@ -120,7 +121,7 @@ export default function LoanRequestList() {
                       <td className="px-4 py-3">{r.MemberName || '—'}</td>
                       <td className="px-4 py-3 font-medium tabular-nums">{r.LoanNo}</td>
                       <td className="px-4 py-3">{r.LoanType || '—'}</td>
-                      <td className="px-4 py-3 tabular-nums">{r.LoanAmount ? `रू ${r.LoanAmount}` : '—'}</td>
+                      <td className="px-4 py-3 tabular-nums">{r.LoanAmount ? `रू ${formatNepaliCurrency(r.LoanAmount)}` : '—'}</td>
                       <td className="px-4 py-3 tabular-nums">{r.EntryDate || '—'}</td>
                       {allBranches && <td className="px-4 py-3">{r.branch_name || r.BranchID}</td>}
                       <td className="px-4 py-3">

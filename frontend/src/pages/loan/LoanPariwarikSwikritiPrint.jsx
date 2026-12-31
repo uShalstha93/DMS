@@ -5,7 +5,7 @@ import BackLink from '../../components/BackLink';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { loanPariwarikSwikritiApi } from '../../api/loanPariwarikSwikriti';
 import { errorMessage } from '../../api/axios';
-import { convertToNepaliNumber } from '../../utils/NepaliConverter';
+import { convertToNepaliNumber, formatNepaliCurrency } from '../../utils/NepaliConverter';
 import { convertToNepaliWords } from '../../utils/NumberToNepaliWordConverter';
 import { calculateAgeFromNepaliDate } from '../../utils/CalcAge';
 
@@ -93,7 +93,7 @@ export default function LoanPariwarikSwikritiPrint() {
                 <strong>{p.LoanPurpose || '……'}</strong> परियोजनाको निमित्त{' '}
                 <strong>{convertToNepaliNumber(p.LoanPeriodYear) || p.LoanPeriodYear || '०'}</strong> वर्ष{' '}
                 <strong>{convertToNepaliNumber(p.LoanPeriodMonth) || p.LoanPeriodMonth || '०'}</strong> महिनाको रु.{' '}
-                <strong>{convertToNepaliNumber(p.LoanAmount) || p.LoanAmount || '………'}</strong> (अक्षरेपी रु.{' '}
+                <strong>{convertToNepaliNumber(formatNepaliCurrency(p.LoanAmount)) || formatNepaliCurrency(p.LoanAmount) || '………'}</strong> (अक्षरेपी रु.{' '}
                 <strong>{loanWords || '……………'}</strong> मात्र) ऋण लिन लागेको भन्ने बारे घर सल्लाह भई पारिवारिक स्वीकृतिको लागि ऋणीको नाता{' '}
                 <strong>{p.RelativeGrandfatherName || '…………'}</strong> को नाती/नातिनी{' '}
                 <strong>{p.RelativeFatherName || '…………'}</strong> को छोरा/छोरी{' '}
