@@ -73,7 +73,7 @@ const schema = Yup.object().shape({
 
 // ── Blank templates ───────────────────────────────────────────────────────────
 const blankDhito = () => ({
-  DhitoPerson: '', DhitoPersonRelation: '', DhitoFather: '', DhitoSpouse: '',
+  IsSelf: false, DhitoPerson: '', DhitoPersonRelation: '', DhitoFather: '', DhitoSpouse: '',
   DhitoType: '', DhitoProvince: '', DhitoDistrict: '', DhitoVDCMUN: '',
   DhitoWardNo: '', DhitoBlockNo: '', DhitoKittaNo: '', DhitoArea: '', Remarks: '',
 });
@@ -133,7 +133,10 @@ function toFormValues(loan) {
     HasDhitoJamani: !!loan.HasDhitoJamani,
     HasSakshi: !!loan.HasSakshi,
     EntryDate: loan.EntryDate || '',
-    dhitoItems: loan.dhitoItems || [],
+    dhitoItems: (loan.dhitoItems || []).map((item) => ({
+      ...item,
+      IsSelf: item.IsSelf ?? item.DhitoPersonRelation === 'स्वयं',
+    })),
     sakshiItems: loan.sakshiItems || [],
   };
 }
@@ -507,8 +510,50 @@ function DepositJamaniSection({ values, errors, touched, handleChange, setFieldV
 }
 
 // ── Dhito Item Row with Province/District/Municipality select ────────────────
-function DhitoItemRow({ item, idx, handleChange, setFieldValue, remove }) {
+function DhitoItemRow({ item, idx, handleChange, setFieldValue, remove, memberNo, memberName, setError }) {
   const { provinces, districts, municipalities } = useAddressOptions(item.DhitoProvince, item.DhitoDistrict);
+
+  const handleSelfChange = async (e) => {
+    const checked = e.target.checked;
+    if (!checked) {
+      setFieldValue(`dhitoItems[${idx}]`, {
+        ...item,
+        IsSelf: false,
+        DhitoPerson: '',
+        DhitoPersonRelation: '',
+        DhitoFather: '',
+        DhitoSpouse: '',
+        DhitoProvince: '',
+        DhitoDistrict: '',
+        DhitoVDCMUN: '',
+        DhitoWardNo: '',
+      });
+      return;
+    }
+
+    try {
+      const member = await membersApi.get(memberNo);
+      const fullName = member?.FullName || member?.FullNameEng || memberName || '';
+      setFieldValue(`dhitoItems[${idx}]`, {
+        ...item,
+        IsSelf: true,
+        DhitoPerson: fullName,
+        DhitoPersonRelation: 'स्वयं',
+        DhitoFather: member?.FatherName || '',
+        DhitoSpouse: member?.SpouseName || '',
+        DhitoProvince: member?.Province || '',
+        DhitoDistrict: member?.District || '',
+        DhitoVDCMUN: member?.MUNVDC || '',
+        DhitoWardNo: member?.WardNo || '',
+      });
+    } catch (err) {
+      setFieldValue(`dhitoItems[${idx}]`, {
+        ...item,
+        IsSelf: false,
+      });
+      setError(errorMessage(err, 'सदस्य विवरण प्राप्त गर्न सकिएन'));
+    }
+  };
 
   return (
     <div className="relative rounded-lg border border-rule bg-paper p-4">
@@ -521,6 +566,16 @@ function DhitoItemRow({ item, idx, handleChange, setFieldValue, remove }) {
         <Trash2 size={16} />
       </button>
       <p className="mb-3 text-sm font-semibold text-slate-600">धितो #{idx + 1}</p>
+
+      <label className="mb-3 flex cursor-pointer items-center gap-2 text-sm font-medium">
+        <input
+          type="checkbox"
+          checked={!!item.IsSelf}
+          onChange={handleSelfChange}
+          className="h-4 w-4 rounded border-rule accent-ledger"
+        />
+        स्वयं
+      </label>
 
       {/* Basic fields */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -714,7 +769,7 @@ function DhitoItemRow({ item, idx, handleChange, setFieldValue, remove }) {
 }
 
 // ── Section 4: Dhito Jamani ───────────────────────────────────────────────────
-function DhitoJamaniSection({ values, handleChange, setFieldValue }) {
+function DhitoJamaniSection({ values, handleChange, setFieldValue, setError }) {
   return (
     <div className="panel p-6">
       <StepTitle>४. धितो जमानी विवरण</StepTitle>
@@ -732,6 +787,9 @@ function DhitoJamaniSection({ values, handleChange, setFieldValue }) {
                     handleChange={handleChange}
                     setFieldValue={setFieldValue}
                     remove={remove}
+                    memberNo={values.MemberNo}
+                    memberName={values.MemberName}
+                    setError={setError}
                   />
                 ))}
                 <button type="button" onClick={() => push(blankDhito())} className="btn-secondary">
@@ -1008,7 +1066,7 @@ export default function LoanForm() {
                 <BasicInfoSection {...shared} />
                 <LoanTermsSection {...shared} />
                 <DepositJamaniSection {...shared} />
-                <DhitoJamaniSection {...shared} />
+                <DhitoJamaniSection {...shared} setError={setError} />
                 <SakshiSection {...shared} />
 
                 {/* Sticky footer */}
