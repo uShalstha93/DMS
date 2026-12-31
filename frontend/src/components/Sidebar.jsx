@@ -60,7 +60,7 @@ const GROUPS = [
     title: 'Review',
     items: [
       { to: '/approvals', label: 'Approvals', icon: ClipboardCheck, perm: ['document.approve', 'membership.approve', 'loan.approve', 'loanrequest.approve', 'loanapplication.approve', 'loanrule.approve', 'loanpratigya.approve', 'loanmanjurinaama.approve', 'loanpariwarikswikriti.approve', 'loanbektigatjamani.approve', 'loandhitotamasuk.approve', 'loanpersonaltamasuk.approve', 'loanpurpose.approve', 'loanmalpot.approve', 'loannaapi.approve', 'loananalysis5c.approve'], badge: 'pending' },
-      { to: '/approved-documents', label: 'Documents', icon: FileText },
+      { to: '/approved-documents', label: 'Approved Records', icon: FileText },
     ],
   },
   {
